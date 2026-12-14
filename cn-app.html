@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>应用层与协议端口大全 | 408 Notes</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="cn-app">
+<header id="topbar"></header>
+<div class="container">
+  <div class="page-head">
+    <div class="crumb">计算机网络 / 第 6 章 应用层</div>
+    <h1>应用层与协议端口</h1>
+    <p>DNS 递归 / 迭代查询、HTTP 与 HTTPS、FTP 双连接、SMTP / POP3 / IMAP、DHCP、Telnet / SSH、SNMP、P2P 与 CDN；底部可搜索协议端口速查表。</p>
+  </div>
+  <section class="card chapter-map" aria-label="本章思维导图">
+    <h2>本章思维导图</h2>
+    <p class="cm-sub">点击节点查看该分支的考点提示，点击「进入本节详解」可跳到对应小节。</p>
+    <div id="chapterMap"></div>
+    <div class="mmap-detail" id="chapterMapDetail"></div>
+  </section>
+  <div class="with-toc">
+    <aside class="toc">
+      <b>本页目录</b>
+      <a href="#overview">1. 应用层模型</a>
+      <a href="#dns">2. DNS 域名系统</a>
+      <a href="#http">3. HTTP / HTTPS</a>
+      <a href="#ftp">4. FTP 文件传输</a>
+      <a href="#mail">5. 电子邮件</a>
+      <a href="#others">6. DHCP 与其他协议</a>
+      <a href="#ports">7. 协议端口速查表</a>
+      <a href="#exam">8. 真题风格与自测</a>
+    </aside>
+    <div class="content">
+      <!-- ========== 1 ========== -->
+      <section id="overview">
+        <h2>1. 应用层模型：C/S 与 P2P</h2>
+        <div class="card">
+          <div class="grid2">
+            <div class="proto-card"><h4>客户/服务器（C/S）</h4>
+              <p class="small">服务器被动等待请求、提供服务；客户端主动发起请求。服务器通常固定 IP、永久在线、性能要求高；客户端可动态 IP、间歇在线。典型：Web（HTTP）、FTP、电子邮件、DNS（本地缓存 + 服务器）。缺点：服务器可能成为瓶颈和单点故障，扩展成本高。</p></div>
+            <div class="proto-card"><h4>对等（P2P）</h4>
+              <p class="small">每个主机既是客户又是服务器，地位对等、动态加入退出。优点：可扩展性好（用户越多总上传能力越强）、抗单点故障；缺点：管理困难、安全与版权问题。典型：BitTorrent、eMule。文件分发时间：C/S 随时间/用户数线性增长；P2P 中每个对等方也贡献上传带宽，规模更大时优势明显。</p></div>
+          </div>
+          <div class="note">应用层协议通过传输层提供服务：多数可靠应用用 TCP（HTTP、FTP、SMTP、Telnet、SSH），轻量/实时/查询类用 UDP（DNS 查询、DHCP、TFTP、SNMP、RTP），也有协议两者都用（DNS 主要 UDP 53、区域传送 TCP 53；HTTP/3 用 QUIC/UDP 443）。</div>
+          <p class="small"><b>文件分发时间（408 经典比较）</b>：文件大小 F，服务器上传速率 u<sub>s</sub>，N 个对等方，每个对等方上传速率 u<sub>i</sub>（且下载速率足够大）。C/S 模式下服务器要发送 N 份，时间下界 T<sub>C/S</sub> = NF/u<sub>s</sub>；P2P 模式下服务器至少发送 1 份、每个对等方还要再分发，时间下界 T<sub>P2P</sub> = max{ F/u<sub>s</sub>, F/d<sub>min</sub>, NF/(u<sub>s</sub> + Σu<sub>i</sub>) }。当 N 很大时 C/S 线性增长，P2P 因所有对等方贡献带宽而扩展性更好。</p>
+        </div>
+      </section>
+
+      <!-- ========== 2 DNS ========== -->
+      <section id="dns">
+        <h2>2. DNS 域名系统</h2>
+        <div class="card">
+          <h3>2.1 域名结构与域名服务器</h3>
+          <ul>
+            <li>域名空间是层次树：根（.）→ 顶级域 TLD（com、org、cn、edu…）→ 二级域（example.com）→ 主机名（www.example.com）。完整域名从右向左读，最高级在最后。</li>
+            <li><strong>根域名服务器</strong>：13 组逻辑根服务器（a~m.root-servers.net），知道所有顶级域服务器的地址。</li>
+            <li><strong>顶级域名服务器 TLD</strong>：管理该顶级域下的二级域名，知道各权限域名服务器地址。</li>
+            <li><strong>权限域名服务器</strong>：负责一个区的域名解析，保存主机名到 IP 映射。</li>
+            <li><strong>本地域名服务器</strong>：主机首先查询的服务器（通常是运营商或单位 DNS），缓存查询结果；主机到本地 DNS 的查询通常为递归查询。</li>
+          </ul>
+          <h3>2.2 递归查询与迭代查询</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>查询方式</th><th>含义</th><th>负担</th></tr></thead>
+            <tbody>
+              <tr><td>递归查询</td><td>“你帮我查到最终答案”：被查询的服务器如果不知道，就替查询者继续向其他服务器查询，直到得到最终 IP 或失败，再返回结果。</td><td>被查询服务器负担重；主机→本地 DNS 通常用递归</td></tr>
+              <tr><td>迭代查询</td><td>“你告诉我下一步找谁”：被查询服务器只返回下一级服务器的地址，查询者自己再去问下一台。</td><td>本地 DNS 负担重，但根/TLD 服务器负担轻；实际互联网中本地 DNS 到根/TLD/权限通常用迭代</td></tr>
+            </tbody>
+          </table></div>
+          <div class="lab">
+            <div class="lab-head">交互：DNS 查询过程 <span class="tag">递归 vs 迭代</span></div>
+            <div class="controls">
+              <label>查询模式 <select id="dnsMode"><option value="iter" selected>迭代查询（本地 DNS 向根/TLD/权限逐级问）</option><option value="rec">递归查询（逐级委托查到底）</option></select></label>
+              <button class="btn" id="dnsPrev">上一步</button>
+              <button class="btn primary" id="dnsNext">下一步</button>
+              <button class="btn warm" id="dnsAuto">自动播放</button>
+              <button class="btn ghost" id="dnsReset">重置</button>
+              <span class="chip" id="dnsInfo">步骤 1 / 1</span>
+            </div>
+            <p class="small">查询域名：www.example.com（假设本地 DNS 缓存中没有，也没有 hosts 记录）。注意域名服务器的层次：主机 → 本地 DNS → 根 → com 顶级域 → example.com 权限域。</p>
+            <div id="dnsNodes" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px"></div>
+            <div class="log" id="dnsLog"></div>
+          </div>
+          <div class="note">DNS 默认使用 UDP 53（查询/响应报文通常小于 512 B；超过时可用 TCP 或 EDNS0）；DNS 区域传送（主从服务器同步）使用 TCP 53。DNS 缓存有 TTL，可减少查询时延和根服务器负担。DNS 查询使用分布式数据库，不是集中式。</div>
+          <h3>2.3 常见资源记录类型</h3>
+          <div class="table-wrap"><table class="tbl-compact">
+            <thead><tr><th>类型</th><th>含义</th><th>示例</th></tr></thead>
+            <tbody>
+              <tr><td>A</td><td>主机名 → IPv4 地址</td><td>www.example.com IN A 93.184.216.34</td></tr>
+              <tr><td>AAAA</td><td>主机名 → IPv6 地址</td><td>www.example.com IN AAAA 2606:2800:…</td></tr>
+              <tr><td>CNAME</td><td>别名 → 规范主机名</td><td>ftp.example.com IN CNAME server1.example.com</td></tr>
+              <tr><td>MX</td><td>邮件交换服务器（优先级 + 主机名）</td><td>example.com IN MX 10 mail.example.com</td></tr>
+              <tr><td>NS</td><td>指定该域的权威域名服务器</td><td>example.com IN NS ns1.example.com</td></tr>
+              <tr><td>PTR</td><td>IP → 域名的反向解析</td><td>用于反垃圾邮件、日志</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- ========== 3 HTTP ========== -->
+      <section id="http">
+        <h2>3. HTTP 与 HTTPS</h2>
+        <div class="card">
+          <h3>3.1 HTTP 特点与报文</h3>
+          <ul>
+            <li>HTTP 是<strong>无状态</strong>协议（服务器不记忆之前的请求），通过 Cookie/Session 等机制维护会话；基于 TCP，熟知端口 80；请求/响应模式。</li>
+            <li>HTTP/1.0 默认非持续连接：每个对象都要单独建立一次 TCP 连接；HTTP/1.1 默认持久连接（keep-alive），多个请求可复用同一 TCP 连接；HTTP/2 使用二进制分帧、多路复用、首部压缩；HTTP/3 改用 QUIC（基于 UDP），支持 0-RTT、减少队头阻塞。</li>
+            <li><strong>请求报文</strong>：请求行（方法 URL 版本）、首部行（Host、User-Agent、Accept、Cookie 等）、空行、实体主体。<strong>响应报文</strong>：状态行（版本 状态码 短语）、首部行、空行、实体主体。</li>
+          </ul>
+          <div class="table-wrap"><table class="tbl-compact">
+            <thead><tr><th>方法</th><th>作用</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td>GET</td><td>获取资源</td><td>参数放在 URL 中；幂等；可缓存</td></tr>
+              <tr><td>POST</td><td>提交数据/请求处理</td><td>数据在实体主体中；一般非幂等</td></tr>
+              <tr><td>HEAD</td><td>只请求首部</td><td>常用于测试资源状态、获取长度；服务器不返回主体</td></tr>
+              <tr><td>PUT</td><td>上传/替换资源</td><td>幂等</td></tr>
+              <tr><td>DELETE</td><td>删除资源</td><td>幂等</td></tr>
+              <tr><td>OPTIONS / TRACE / CONNECT</td><td>查询支持方法 / 诊断回显 / 隧道（HTTPS 代理用）</td><td>408 了解即可</td></tr>
+            </tbody>
+          </table></div>
+          <div class="table-wrap"><table class="tbl-compact">
+            <thead><tr><th>状态码</th><th>类别</th><th>常见值</th></tr></thead>
+            <tbody>
+              <tr><td>1xx</td><td>信息</td><td>100 Continue、101 Switching Protocols</td></tr>
+              <tr><td>2xx</td><td>成功</td><td>200 OK、204 No Content、206 Partial Content（断点续传/分块）</td></tr>
+              <tr><td>3xx</td><td>重定向</td><td>301 永久移动、302 临时移动、304 未修改（使用缓存）</td></tr>
+              <tr><td>4xx</td><td>客户端错误</td><td>400 请求格式错误、401 未认证、403 禁止访问、404 未找到、408 请求超时、414 URI 过长</td></tr>
+              <tr><td>5xx</td><td>服务器错误</td><td>500 内部错误、501 未实现、502 坏网关、503 服务不可用、504 网关超时</td></tr>
+            </tbody>
+          </table></div>
+
+          <div class="lab">
+            <div class="lab-head">交互：HTTP 连接方式与 RTT 计算 <span class="tag">非持续 vs 持续 vs 流水线</span></div>
+            <div class="controls">
+              <label>对象总数 N（含基础 HTML） <input type="number" id="httpN" value="5" min="1" style="width:70px"></label>
+              <label>RTT <input type="number" id="httpRtt" value="100" style="width:80px"> ms</label>
+              <button class="btn primary" id="httpBtn">计算</button>
+            </div>
+            <div class="readout" id="httpOut"></div>
+            <div class="log" id="httpLog">忽略传输时延与处理时延；假设每个对象都要单独请求一次、非流水线持久连接串行请求。</div>
+          </div>
+          <div class="note">公式（忽略传输时延）：<br>① 非持续连接：每个对象都要 1 RTT 建立 TCP + 1 RTT 请求/响应，共 <b>2N RTT</b>（若浏览器并行开多个连接可减少总时间，408 基础计算通常不考虑并行）。<br>② 持久连接、无流水线：1 RTT 建立 TCP + 基础页面 1 RTT + 其余 N−1 个对象各 1 RTT = <b>N+1 RTT</b>。<br>③ 持久连接 + 流水线：1 RTT 建立 TCP + 基础页面 1 RTT + 其余对象一起请求 1 RTT = <b>3 RTT</b>（N≥2；N=1 时为 2 RTT）。</div>
+
+          <h3>3.2 Cookie 与 HTTPS</h3>
+          <ul>
+            <li><strong>Web 缓存 / 代理服务器</strong>：代理服务器位于客户端与源服务器之间，缓存最近请求过的对象副本。浏览器可以把请求先发给代理；若代理缓存命中且未过期，直接返回副本，否则代理向源服务器请求并缓存后返回。这样可减少响应时间、降低出口链路流量。源服务器可用 <code>Cache-Control</code>、<code>Expires</code> 指定缓存策略；浏览器/代理可用 <code>If-Modified-Since</code> 或 <code>If-None-Match</code>（ETag）发起条件请求，若资源未修改，服务器返回 <b>304 Not Modified</b>（不返回实体），客户端使用本地缓存。</li>
+            <li><strong>Cookie</strong>：服务器在 HTTP 响应中通过 <code>Set-Cookie</code> 发给浏览器，浏览器之后在同站请求中通过 <code>Cookie</code> 首部带回；用于会话管理（登录态）、个性化、跟踪。Cookie 保存在客户端，Session 通常保存在服务器。</li>
+            <li><strong>HTTPS</strong> = HTTP over TLS（SSL），默认端口 <strong>443</strong>（TCP）。先进行 TCP 三次握手，再进行 TLS 握手（协商加密套件、验证服务器证书、交换会话密钥），之后用对称密钥加密 HTTP 报文。HTTPS 提供机密性（加密）、完整性（MAC）、身份认证（证书）；HTTP 本身明文。</li>
+            <li>TLS 握手需要额外 1~2 个 RTT（TLS 1.2 约 2 RTT，TLS 1.3 约 1 RTT，会话恢复可 0 RTT），这是 HTTPS 比 HTTP 慢的主要原因之一；HTTP/2 与 HTTP/3 可减少连接建立和请求开销。</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ========== 4 FTP ========== -->
+      <section id="ftp">
+        <h2>4. FTP 文件传输协议</h2>
+        <div class="card">
+          <ul>
+            <li>FTP 使用<strong>两条 TCP 连接</strong>：<strong>控制连接</strong>（服务器端口 21）在整个会话期间保持打开，传输 FTP 命令和响应；<strong>数据连接</strong>（服务器端口 20，主动模式下）用于传输文件数据，每次传输文件时建立、传完关闭。</li>
+            <li><strong>主动模式（PORT）</strong>：客户端用随机端口建立控制连接后，通过 PORT 命令告诉服务器“我在某端口监听”；服务器从自己的 20 端口主动连接客户端的数据端口。若客户端有防火墙可能被阻止。</li>
+            <li><strong>被动模式（PASV）</strong>：客户端发送 PASV 命令，服务器打开一个随机高端口并告知客户端，客户端主动连接该端口建立数据连接；更适合客户端在 NAT/防火墙后的场景。</li>
+            <li>控制连接与数据连接分离，控制信息称为“带外传送”（out-of-band control）。FTP 服务器需要保存用户状态（登录名、当前目录、传输模式），因此 FTP 是有状态的协议。</li>
+            <li>传输模式：ASCII 模式（文本文件，可能转换行尾）、二进制模式（图像/可执行文件，原样传输）；支持匿名 FTP（anonymous，通常用邮箱作口令）。</li>
+          </ul>
+          <div class="note">408 常考：FTP 控制连接端口 21、数据连接端口 20（主动），FTP 用两条 TCP 连接；控制连接贯穿会话，数据连接每次传输重新建立。对比 TFTP：TFTP 使用 UDP 69，无认证，简单文件传输，采用停止等待。</div>
+        </div>
+      </section>
+
+      <!-- ========== 5 邮件 ========== -->
+      <section id="mail">
+        <h2>5. 电子邮件：SMTP、POP3、IMAP</h2>
+        <div class="card">
+          <div class="table-wrap"><table>
+            <thead><tr><th>协议</th><th>端口/传输层</th><th>方向/作用</th><th>特点</th></tr></thead>
+            <tbody>
+              <tr><td>SMTP</td><td>TCP 25</td><td>发送邮件：用户代理 → 发送方邮件服务器；发送方服务器 → 接收方服务器</td><td>推送（push）协议；只能传 7 位 ASCII 文本（需 MIME 扩展）；命令/响应交互（HELO/EHLO、MAIL FROM、RCPT TO、DATA、QUIT）</td></tr>
+              <tr><td>POP3</td><td>TCP 110</td><td>读取邮件：收件人从接收方邮件服务器取回</td><td>拉取（pull）协议；通常把邮件下载到本地并从服务器删除（也可保留）；不在服务器维护文件夹；不进行邮件同步</td></tr>
+              <tr><td>IMAP</td><td>TCP 143</td><td>读取邮件：访问接收方邮件服务器上的邮箱</td><td>联机协议；邮件保留在服务器，可在服务器上建文件夹、移动、搜索、只下载部分内容；多设备同步（比 POP3 更适合移动办公）</td></tr>
+            </tbody>
+          </table></div>
+          <p>邮件发送过程：发件人使用用户代理（Outlook、Foxmail、网页邮箱）通过 SMTP 把邮件提交给自己的邮件服务器；发送方邮件服务器通过 SMTP 把邮件推送到收件人的邮件服务器；收件人用 POP3 或 IMAP 从收件人邮件服务器读取邮件。邮件服务器之间用 SMTP；用户代理到发送方服务器通常用 SMTP，用户代理到接收方服务器用 POP3/IMAP（Web 邮箱是浏览器与网页服务器之间用 HTTP/HTTPS，网页服务器再代替用户使用 SMTP/POP3）。</p>
+          <div class="note blue"><b>MIME</b>：多用途互联网邮件扩展。SMTP 原本只支持 7 位 ASCII，MIME 通过增加首部（Content-Type、Content-Transfer-Encoding）和编码（Base64、Quoted-Printable）让邮件可以携带图片、声音、视频、附件以及非英文字符；它并不替代 SMTP，只是扩展邮件内容格式。</div>
+        </div>
+      </section>
+
+      <!-- ========== 6 其他 ========== -->
+      <section id="others">
+        <h2>6. DHCP 与其他应用层协议</h2>
+        <div class="card">
+          <ul>
+            <li><strong>DHCP</strong>：应用层协议，基于 UDP；服务器 67、客户端 68；Discover/Offer/Request/ACK 四步；用于自动配置 IP、子网掩码、网关、DNS。详细交互见<a href="cn-network.html#arp">网络层页</a>。</li>
+            <li><strong>Telnet</strong>：TCP 23；远程登录，明文传输（包括密码），使用网络虚拟终端 NVT 格式，易被窃听；现多被 SSH 替代。</li>
+            <li><strong>SSH</strong>：TCP 22；加密的远程登录/命令执行/文件传输（scp/sftp），提供身份认证、加密、完整性保护。</li>
+            <li><strong>TFTP</strong>：UDP 69；简单文件传输协议，无认证、无目录、只有读/写，使用停止等待，适合引导/配置文件传输。</li>
+            <li><strong>SNMP</strong>：简单网络管理协议；管理器（Manager）与代理（Agent）通过 UDP 通信，代理使用端口 161，代理主动发送 Trap 给管理器时使用端口 162；管理信息库 MIB、SMI 描述数据结构；操作 Get、Set、Trap 等；408 记住端口与“UDP”即可。</li>
+            <li><strong>NTP</strong>：网络时间协议，UDP 123；用于时钟同步，层次化服务器（stratum）。</li>
+            <li><strong>P2P 与 CDN</strong>：BitTorrent 使用跟踪器（Tracker）或 DHT 发现对等方，文件分块，tit-for-tat 激励；CDN 在全国/全球部署边缘服务器，用户通过 DNS 重定向或 anycast 访问就近节点，降低时延、减轻源站压力。</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ========== 7 端口表 ========== -->
+      <section id="ports">
+        <h2>7. 协议与端口速查表</h2>
+        <div class="card">
+          <p>408 必背端口：FTP 20/21、SSH 22、Telnet 23、SMTP 25、DNS 53、DHCP 67/68、TFTP 69、HTTP 80、POP3 110、SNMP 161/162、HTTPS 443、RIP 520、BGP 179、NTP 123、IMAP 143、DHCPv6 546/547、SNMP Trap 162。下面可以按名称/端口/说明搜索，也可以按类别筛选。</p>
+          <div class="controls">
+            <input type="text" id="portSearch" placeholder="搜索协议名、端口、说明，如 53、邮件、HTTPS…" style="flex:1;min-width:220px">
+            <select id="portCat">
+              <option value="all">全部类别</option>
+              <option value="core">408 常考</option>
+              <option value="web">Web</option>
+              <option value="file">文件传输</option>
+              <option value="mail">电子邮件</option>
+              <option value="name">域名与地址配置</option>
+              <option value="manage">网络管理/时间</option>
+              <option value="route">路由与隧道</option>
+              <option value="other">其他</option>
+            </select>
+            <span class="chip">匹配 <b id="portCount">0</b> 条</span>
+          </div>
+          <div class="table-wrap"><table id="portTable"></table></div>
+          <div class="note red"><b>没有端口号的协议</b>：端口号是传输层概念（TCP/UDP），不是所有协议都有端口。常见的：<span class="mono">IP</span>（网络层，协议字段区分上层）、<span class="mono">ICMP</span>（IP 协议号 1）、<span class="mono">IGMP</span>（IP 协议号 2）、<span class="mono">OSPF</span>（IP 协议号 89）、<span class="mono">ICMPv6</span>（IP 协议号 58）、<span class="mono">GRE</span>（47）、<span class="mono">ESP</span>（50）、<span class="mono">AH</span>（51）、<span class="mono">VRRP</span>（IP 协议号 112）、<span class="mono">ARP</span>（直接封装在以太网帧，类型 0x0806）、<span class="mono">PPP</span>（协议字段标识网络层）、<span class="mono">HDLC</span>、<span class="mono">CSMA/CD</span>、<span class="mono">以太网</span>（EtherType 区分上层，如 0x0800 IPv4、0x86DD IPv6）。这些常被问“下列哪个协议没有端口号”。</div>
+        </div>
+      </section>
+
+      <!-- ========== 8 真题 ========== -->
+      <section id="exam">
+        <h2>8. 真题风格例题与自测</h2>
+        <div class="card">
+          <details class="fold"><summary>例 1：DNS 递归与迭代的请求次数</summary><div class="fold-body">
+            <p>主机查询 www.example.com，本地 DNS 无缓存。若采用迭代查询，本地 DNS 至少要向几台服务器发出查询？</p>
+            <p>根 → com 顶级域 → example.com 权限域，共 3 台（若本机/本地 DNS 有部分缓存则更少）。主机到本地 DNS 是一次递归查询；本地 DNS 依次向根、com、权限服务器发迭代查询，得到 IP 后返回给主机并缓存。</p>
+          </div></details>
+          <details class="fold"><summary>例 2：非持续与持续连接的 RTT</summary><div class="fold-body">
+            <p>某网页有 1 个基础 HTML 和 4 个图片对象（共 5 个对象），RTT=100 ms，忽略传输时延。分别求 HTTP/1.0 非持续连接、HTTP/1.1 持久连接（无流水线）、持久连接+流水线的总时间。</p>
+            <ul>
+              <li>非持续：5×2×100 ms = <b>1000 ms</b>（每个对象 TCP 握手 1 RTT + 请求/响应 1 RTT）。</li>
+              <li>持久无流水线：(1 + 5)×100 ms = <b>600 ms</b>（TCP 握手 1 + 5 个对象各 1）。</li>
+              <li>持久+流水线：(1 + 1 + 1)×100 ms = <b>300 ms</b>（握手 1 + 基础页面 1 + 剩余 4 个并行请求 1）。</li>
+            </ul>
+          </div></details>
+          <details class="fold"><summary>例 3：邮件协议的端口与方向</summary><div class="fold-body">
+            <p>用户 A 用 Foxmail 通过 SMTP 把邮件发给自己的邮件服务器，A 的服务器再通过 SMTP 发给 B 的邮件服务器，B 用 Outlook 通过 POP3 读取。指出三次用的协议、方向与端口。</p>
+            <p>A 的用户代理 → A 服务器：SMTP（TCP 25，推送）；A 服务器 → B 服务器：SMTP（TCP 25，推送）；B 用户代理 ← B 服务器：POP3（TCP 110，拉取）。若 B 用 IMAP 则为 TCP 143。注意用户代理读取邮件不能用 SMTP，SMTP 只负责发送/推送。</p>
+          </div></details>
+          <details class="fold"><summary>例 4：FTP 的两种连接</summary><div class="fold-body">
+            <p>FTP 客户使用主动模式，服务器 IP 为 10.0.0.1。客户端控制连接与服务器哪个端口建立？数据连接的方向和端口是什么？</p>
+            <p>控制连接：客户端临时端口 → 服务器 TCP <b>21</b>。客户端通过 PORT 命令告知自己的数据监听端口，服务器从自己的 TCP <b>20</b> 端口主动连接客户端的数据端口（方向：服务器 → 客户端）。被动模式则是服务器返回一个随机高端口，客户端主动去连。</p>
+          </div></details>
+
+          <h3>自测</h3>
+          <div class="quiz" data-answer="B">
+            <div class="q">1. DNS 查询默认使用的传输层协议和端口是？</div>
+            <div class="opts"><button class="opt" data-k="A">A. TCP 53</button><button class="opt" data-k="B">B. UDP 53</button><button class="opt" data-k="C">C. UDP 67</button><button class="opt" data-k="D">D. TCP 80</button></div>
+            <div class="explain">DNS 查询/响应通常用 UDP 53（报文短），区域传送等大数据量使用 TCP 53。</div>
+          </div>
+          <div class="quiz" data-answer="D">
+            <div class="q">2. 下列协议中，用于从邮件服务器读取邮件的是？</div>
+            <div class="opts"><button class="opt" data-k="A">A. SMTP</button><button class="opt" data-k="B">B. FTP</button><button class="opt" data-k="C">C. SNMP</button><button class="opt" data-k="D">D. POP3 / IMAP</button></div>
+            <div class="explain">SMTP 是推送（发送）邮件；POP3（110）与 IMAP（143）用于读取邮件；FTP 是文件传输；SNMP 是网络管理。</div>
+          </div>
+          <div class="quiz" data-answer="C">
+            <div class="q">3. HTTP 状态码 404 表示？</div>
+            <div class="opts"><button class="opt" data-k="A">A. 服务器内部错误</button><button class="opt" data-k="B">B. 永久重定向</button><button class="opt" data-k="C">C. 请求的资源未找到（客户端错误）</button><button class="opt" data-k="D">D. 请求成功</button></div>
+            <div class="explain">404 Not Found 属于 4xx 客户端错误；500 是服务器内部错误，301 是永久重定向，200 是成功。</div>
+          </div>
+          <div class="quiz" data-answer="A">
+            <div class="q">4. FTP 主动模式下，服务器用于建立数据连接的端口是？</div>
+            <div class="opts"><button class="opt" data-k="A">A. TCP 20</button><button class="opt" data-k="B">B. TCP 21</button><button class="opt" data-k="C">C. UDP 20</button><button class="opt" data-k="D">D. UDP 69</button></div>
+            <div class="explain">FTP 控制连接 TCP 21，主动模式数据连接服务器使用 TCP 20；TFTP 才用 UDP 69。</div>
+          </div>
+          <div class="quiz" data-answer="C">
+            <div class="q">5. 下列关于 HTTPS 的说法，错误的是？</div>
+            <div class="opts"><button class="opt" data-k="A">A. HTTPS 默认端口是 TCP 443</button><button class="opt" data-k="B">B. HTTPS 在 HTTP 与 TCP 之间加入了 TLS/SSL 层</button><button class="opt" data-k="C">C. HTTPS 使用 UDP 443 传输 HTTP 报文</button><button class="opt" data-k="D">D. HTTPS 可以提供机密性、完整性和服务器身份认证</button></div>
+            <div class="explain">HTTPS 传统上基于 TCP 443，先 TCP 握手再做 TLS 握手；HTTP/3 才改用基于 UDP 的 QUIC（UDP 443），但那是 HTTP/3 不是 HTTPS 的一般定义。TLS 提供加密、完整性校验与证书认证。</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<footer id="sitefoot"></footer>
+<script src="assets/common.js"></script>
+<script>
+const { $, $$ } = Site;
+/* ===== 本章思维导图 ===== */
+Site.chapterMap($('#chapterMap'), {
+  t: '应用层',
+  d: '网络应用协议：域名解析、万维网、文件传输、电子邮件、地址配置与网络管理，以及每个协议对应的端口。',
+  c: [
+    { t: 'DNS', href: 'cn-app.html#dns', d: '层次域名、域名服务器、递归与迭代查询、缓存与资源记录。', c: [
+      { t: '域名服务器', d: '根、顶级域、权限、本地域名服务器；13 组逻辑根服务器；UDP 53 / TCP 53。', href: 'cn-app.html#dns' },
+      { t: '递归与迭代', d: '主机→本地 DNS 通常递归；本地 DNS→根/TLD/权限通常迭代；缓存有 TTL。', href: 'cn-app.html#dns' }
+    ] },
+    { t: 'HTTP 与 HTTPS', href: 'cn-app.html#http', d: '请求/响应、方法、状态码、持久连接、Cookie、Web 缓存与 TLS。', c: [
+      { t: 'HTTP 基础', d: '无状态、TCP 80；GET/POST/HEAD 等；状态码 2xx/3xx/4xx/5xx；持久连接与流水线。', href: 'cn-app.html#http' },
+      { t: 'HTTPS 与缓存', d: 'HTTP over TLS，TCP 443；Cookie；代理缓存与条件请求 304；HTTPS 与 HTTP/3 的区别。', href: 'cn-app.html#http' }
+    ] },
+    { t: '文件与邮件', href: 'cn-app.html#ftp', d: 'FTP 双连接；SMTP、POP3、IMAP 的方向、端口与区别。', c: [
+      { t: 'FTP', d: '控制连接 TCP 21、数据连接 TCP 20（主动）/随机（被动）；带外控制、有状态。', href: 'cn-app.html#ftp' },
+      { t: 'SMTP/POP3/IMAP', d: 'SMTP 25 推送；POP3 110 下载；IMAP 143 在服务器管理邮件；MIME 扩展。', href: 'cn-app.html#mail' }
+    ] },
+    { t: '配置与管理', href: 'cn-app.html#others', d: 'DHCP、Telnet/SSH、SNMP、TFTP、NTP、P2P 与 CDN。', c: [
+      { t: 'DHCP', d: 'UDP 67/68；Discover、Offer、Request、ACK 四步；租期与中继。', href: 'cn-network.html#arp' },
+      { t: '远程登录与网管', d: 'Telnet 23（明文）、SSH 22（加密）；SNMP 161/162（UDP）；NTP 123。', href: 'cn-app.html#others' }
+    ] },
+    { t: '端口速查', href: 'cn-app.html#ports', d: '54 条常用协议端口，可搜索与分类筛选；另附无端口协议清单。', c: [
+      { t: '408 高频端口', d: 'FTP 20/21、SSH 22、Telnet 23、SMTP 25、DNS 53、DHCP 67/68、TFTP 69、HTTP 80、POP3 110、SNMP 161/162、HTTPS 443、RIP 520、BGP 179。', href: 'cn-app.html#ports' },
+      { t: '无端口协议', d: 'IP、ICMP、IGMP、OSPF、ARP、GRE/ESP/AH、PPP、HDLC、以太网等没有传输层端口。', href: 'cn-app.html#ports' }
+    ] }
+  ]
+}, $('#chapterMapDetail'));
+
+function Stepper(prefix, delay) {
+  const el = id => document.getElementById(prefix + id);
+  const prev = el('Prev'), next = el('Next'), auto = el('Auto'), reset = el('Reset'), info = el('Info');
+  let steps = [], render = null, idx = 0, timer = null, d = delay || 1200;
+  const stop = () => { if (timer) { clearInterval(timer); timer = null; } };
+  const show = k => { if (!steps.length || !render) return; idx = Math.max(0, Math.min(steps.length - 1, k)); render(steps[idx], idx); info.textContent = `步骤 ${idx + 1} / ${steps.length}`; };
+  prev.onclick = () => { stop(); show(idx - 1); };
+  next.onclick = () => { stop(); show(idx + 1); };
+  auto.onclick = () => { if (timer) { stop(); return; } if (idx >= steps.length - 1) show(0); timer = setInterval(() => { if (idx >= steps.length - 1) { stop(); return; } show(idx + 1); }, d); };
+  reset.onclick = () => { stop(); show(0); };
+  return { set(list, fn, newDelay) { stop(); steps = list; render = fn; if (newDelay) d = newDelay; show(0); }, refresh() { stop(); show(idx); }, stop };
+}
+
+/* ================= DNS ================= */
+const DNS_NODES = ['主机', '本地DNS', '根DNS', 'com顶级域', 'example.com权限域'];
+const DNS_ITER = [
+  { from: '主机', to: '本地DNS', msg: '递归查询：www.example.com 的 IP 是多少？（本地 DNS 缓存中没有）' },
+  { from: '本地DNS', to: '根DNS', msg: '迭代查询：www.example.com 的 IP 是多少？' },
+  { from: '根DNS', to: '本地DNS', msg: '我不知道最终 IP，但 com 顶级域服务器的地址给你，去问它。' },
+  { from: '本地DNS', to: 'com顶级域', msg: '迭代查询：www.example.com 的 IP 是多少？' },
+  { from: 'com顶级域', to: '本地DNS', msg: '我不知道最终 IP，但 example.com 权限域名服务器的地址给你，去问它。' },
+  { from: '本地DNS', to: 'example.com权限域', msg: '迭代查询：www.example.com 的 IP 是多少？' },
+  { from: 'example.com权限域', to: '本地DNS', msg: '返回 A 记录：93.184.216.34。' },
+  { from: '本地DNS', to: '主机', msg: '返回 IP 93.184.216.34，并在本地缓存（TTL 内有效）。' }
+];
+const DNS_REC = [
+  { from: '主机', to: '本地DNS', msg: '递归查询：www.example.com 的 IP 是多少？' },
+  { from: '本地DNS', to: '根DNS', msg: '递归查询：请帮我查到 www.example.com 的最终 IP（本地 DNS 委托给根）。' },
+  { from: '根DNS', to: 'com顶级域', msg: '递归查询：请帮我解析 www.example.com（根向 com 顶级域转发）。' },
+  { from: 'com顶级域', to: 'example.com权限域', msg: '递归查询：请帮我解析 www.example.com。' },
+  { from: 'example.com权限域', to: 'com顶级域', msg: '返回 A 记录：93.184.216.34。' },
+  { from: 'com顶级域', to: '根DNS', msg: '逐级返回：93.184.216.34。' },
+  { from: '根DNS', to: '本地DNS', msg: '逐级返回：93.184.216.34。' },
+  { from: '本地DNS', to: '主机', msg: '返回最终 IP，并缓存结果。' }
+];
+function renderDns(step) {
+  $('#dnsNodes').innerHTML = DNS_NODES.map(n => {
+    const isFrom = step.from === n, isTo = step.to === n;
+    return `<div class="cell ${isFrom ? 'hl' : (isTo ? 'good' : '')}" style="min-width:0;padding:10px 6px;line-height:1.4">${n}</div>`;
+  }).join('');
+  $('#dnsLog').textContent = `${step.from} → ${step.to}：${step.msg}`;
+}
+const dnsStepper = Stepper('dns', 1300);
+function setDns() { dnsStepper.set($('#dnsMode').value === 'iter' ? DNS_ITER : DNS_REC, renderDns); }
+$('#dnsMode').onchange = setDns;
+setDns();
+
+/* ================= HTTP RTT ================= */
+$('#httpBtn').onclick = () => {
+  const N = parseInt($('#httpN').value), rtt = parseFloat($('#httpRtt').value);
+  if (!(N >= 1) || isNaN(rtt) || rtt <= 0) { $('#httpLog').textContent = '请输入 N≥1 和正数 RTT。'; return; }
+  const np = 2 * N * rtt, p = (N + 1) * rtt, pl = (N === 1 ? 2 : 3) * rtt;
+  $('#httpOut').innerHTML = `<span class="chip">非持续：${2 * N} RTT = <b>${np} ms</b></span><span class="chip">持久无流水线：${N + 1} RTT = <b>${p} ms</b></span><span class="chip">持久+流水线：${N === 1 ? 2 : 3} RTT = <b>${pl} ms</b></span>`;
+  $('#httpLog').textContent = `非持续连接：每个对象都要新建 TCP（1 RTT）+ 请求/响应（1 RTT），共 ${N}×2 = ${2 * N} RTT = ${np} ms。持久连接（HTTP/1.1 keep-alive）：TCP 握手 1 RTT，之后基础页面 1 RTT，其余 ${N - 1} 个对象各 1 RTT，共 ${N + 1} RTT = ${p} ms。持久连接+流水线：TCP 1 RTT + 基础页面 1 RTT + 其余对象并行 1 RTT = ${N === 1 ? 2 : 3} RTT = ${pl} ms。以上忽略传输时延与处理时延；实际还受对象大小、拥塞窗口、并行连接数等影响。`;
+};
+$('#httpBtn').click();
+
+/* ================= 协议端口数据 ================= */
+const PORTS = [
+  { name: 'FTP 数据', full: 'File Transfer Protocol (data)', port: '20', proto: 'TCP', cat: 'file', hot: true, note: '主动模式下服务器用 20 端口向客户端建立数据连接；被动模式服务器使用随机端口' },
+  { name: 'FTP 控制', full: 'File Transfer Protocol (control)', port: '21', proto: 'TCP', cat: 'file', hot: true, note: '控制连接贯穿整个 FTP 会话，传输命令与响应；数据连接每次传文件单独建立（带外控制）' },
+  { name: 'SSH', full: 'Secure Shell', port: '22', proto: 'TCP', cat: 'other', hot: true, note: '加密远程登录、远程命令执行、scp/sftp；替代明文 Telnet' },
+  { name: 'Telnet', full: 'Telnet', port: '23', proto: 'TCP', cat: 'other', hot: true, note: '明文远程登录（NVT 网络虚拟终端）；密码明文，不安全' },
+  { name: 'SMTP', full: 'Simple Mail Transfer Protocol', port: '25', proto: 'TCP', cat: 'mail', hot: true, note: '邮件发送/推送；用户代理→发送方服务器、服务器→服务器；只支持 7 位 ASCII，需 MIME 扩展' },
+  { name: 'DNS', full: 'Domain Name System', port: '53', proto: 'UDP/TCP', cat: 'name', hot: true, note: '默认 UDP 查询/应答；区域传送（zone transfer）和大响应使用 TCP 53' },
+  { name: 'DHCPv4 服务器', full: 'Dynamic Host Configuration Protocol (server)', port: '67', proto: 'UDP', cat: 'name', hot: true, note: 'DHCP 服务器端口；客户端端口 68；Discover/Offer/Request/ACK 四步，广播' },
+  { name: 'DHCPv4 客户端', full: 'Dynamic Host Configuration Protocol (client)', port: '68', proto: 'UDP', cat: 'name', hot: true, note: '主机自动获取 IP、掩码、网关、DNS；初始源 IP 0.0.0.0' },
+  { name: 'TFTP', full: 'Trivial File Transfer Protocol', port: '69', proto: 'UDP', cat: 'file', hot: true, note: '简单文件传输，无认证、无目录，停止等待；常用于引导/配置' },
+  { name: 'HTTP', full: 'HyperText Transfer Protocol', port: '80', proto: 'TCP', cat: 'web', hot: true, note: '无状态、请求/响应；HTTP/1.0 非持续、HTTP/1.1 持久连接；HTTP/2 多路复用' },
+  { name: 'POP3', full: 'Post Office Protocol v3', port: '110', proto: 'TCP', cat: 'mail', hot: true, note: '从邮件服务器拉取邮件，通常下载后删除；不维护服务器文件夹；端口 995 为 POP3S（TLS）' },
+  { name: 'NTP', full: 'Network Time Protocol', port: '123', proto: 'UDP', cat: 'manage', hot: true, note: '时钟同步，分层（stratum）服务器' },
+  { name: 'IMAP', full: 'Internet Message Access Protocol', port: '143', proto: 'TCP', cat: 'mail', hot: true, note: '邮件保留在服务器，支持文件夹管理、搜索、部分下载、多设备同步；993 为 IMAPS' },
+  { name: 'SNMP Agent', full: 'Simple Network Management Protocol (agent)', port: '161', proto: 'UDP', cat: 'manage', hot: true, note: '管理器与代理交互，Get/Set/GetNext 等操作；代理被动响应' },
+  { name: 'SNMP Trap', full: 'SNMP Trap', port: '162', proto: 'UDP', cat: 'manage', hot: true, note: '代理主动向管理器发送 Trap 告警；管理器监听 162' },
+  { name: 'BGP', full: 'Border Gateway Protocol', port: '179', proto: 'TCP', cat: 'route', hot: true, note: 'AS 之间的路径向量路由协议；eBGP/iBGP；用 AS_PATH 防环' },
+  { name: 'HTTPS', full: 'HTTP over TLS/SSL', port: '443', proto: 'TCP', cat: 'web', hot: true, note: 'HTTP + TLS 加密；先 TCP 握手再 TLS 握手；HTTP/3 改用 QUIC（UDP 443）' },
+  { name: 'RIP', full: 'Routing Information Protocol', port: '520', proto: 'UDP', cat: 'route', hot: true, note: '距离向量路由协议，跳数度量，最大 15 跳（16 不可达），每 30 s 广播' },
+  { name: 'SMB', full: 'Server Message Block', port: '445', proto: 'TCP', cat: 'file', hot: false, note: 'Windows 文件/打印共享' },
+  { name: 'LDAP', full: 'Lightweight Directory Access Protocol', port: '389', proto: 'TCP', cat: 'other', hot: false, note: '目录服务访问' },
+  { name: 'Syslog', full: 'System Logging Protocol', port: '514', proto: 'UDP', cat: 'manage', hot: false, note: '日志收集（TLS 时 6514）' },
+  { name: 'LDAPS', full: 'LDAP over SSL/TLS', port: '636', proto: 'TCP', cat: 'other', hot: false, note: '加密目录服务' },
+  { name: 'DoT', full: 'DNS over TLS', port: '853', proto: 'TCP', cat: 'name', hot: false, note: '加密 DNS 查询' },
+  { name: 'IMAPS', full: 'IMAP over SSL/TLS', port: '993', proto: 'TCP', cat: 'mail', hot: false, note: '加密 IMAP' },
+  { name: 'POP3S', full: 'POP3 over SSL/TLS', port: '995', proto: 'TCP', cat: 'mail', hot: false, note: '加密 POP3' },
+  { name: 'H.323', full: 'H.323 Call Signaling', port: '1720', proto: 'TCP', cat: 'other', hot: false, note: 'IP 电话/视频会议信令（RTP 媒体流用动态端口）' },
+  { name: 'SIP', full: 'Session Initiation Protocol', port: '5060', proto: 'UDP/TCP', cat: 'other', hot: false, note: 'VoIP 会话信令；SIPS 用 5061（TLS）' },
+  { name: 'RADIUS 认证', full: 'RADIUS Authentication', port: '1812', proto: 'UDP', cat: 'other', hot: false, note: 'AAA 认证；计费 1813' },
+  { name: 'RADIUS 计费', full: 'RADIUS Accounting', port: '1813', proto: 'UDP', cat: 'other', hot: false, note: 'RADIUS 计费' },
+  { name: 'MySQL', full: 'MySQL Database', port: '3306', proto: 'TCP', cat: 'other', hot: false, note: '数据库（扩展知识）' },
+  { name: 'RDP', full: 'Remote Desktop Protocol', port: '3389', proto: 'TCP', cat: 'other', hot: false, note: 'Windows 远程桌面' },
+  { name: 'PostgreSQL', full: 'PostgreSQL Database', port: '5432', proto: 'TCP', cat: 'other', hot: false, note: '数据库（扩展知识）' },
+  { name: 'Redis', full: 'Redis', port: '6379', proto: 'TCP', cat: 'other', hot: false, note: '内存数据库/缓存（扩展知识）' },
+  { name: 'MongoDB', full: 'MongoDB', port: '27017', proto: 'TCP', cat: 'other', hot: false, note: '文档数据库（扩展知识）' },
+  { name: 'Kerberos', full: 'Kerberos', port: '88', proto: 'UDP/TCP', cat: 'other', hot: false, note: '网络认证协议' },
+  { name: 'XMPP', full: 'Extensible Messaging and Presence Protocol', port: '5222', proto: 'TCP', cat: 'other', hot: false, note: '即时通讯/Jabber' },
+  { name: 'MQTT', full: 'MQTT', port: '1883', proto: 'TCP', cat: 'other', hot: false, note: '物联网消息协议；TLS 8883' },
+  { name: 'CoAP', full: 'Constrained Application Protocol', port: '5683', proto: 'UDP', cat: 'other', hot: false, note: '受限设备上的类 HTTP 协议；DTLS 5684' },
+  { name: 'IRC', full: 'Internet Relay Chat', port: '6667', proto: 'TCP', cat: 'other', hot: false, note: '聊天协议' },
+  { name: 'NetBIOS-NS', full: 'NetBIOS Name Service', port: '137', proto: 'UDP', cat: 'name', hot: false, note: 'NetBIOS 名称服务' },
+  { name: 'NetBIOS-DGM', full: 'NetBIOS Datagram Service', port: '138', proto: 'UDP', cat: 'name', hot: false, note: 'NetBIOS 数据报服务' },
+  { name: 'NetBIOS-SSN', full: 'NetBIOS Session Service', port: '139', proto: 'TCP', cat: 'file', hot: false, note: '旧版 Windows 文件共享' },
+  { name: 'L2TP', full: 'Layer Two Tunneling Protocol', port: '1701', proto: 'UDP', cat: 'route', hot: false, note: '二层隧道 VPN' },
+  { name: 'PPTP', full: 'Point-to-Point Tunneling Protocol', port: '1723', proto: 'TCP', cat: 'route', hot: false, note: 'VPN 隧道（GRE 协议 47）' },
+  { name: 'OpenVPN', full: 'OpenVPN', port: '1194', proto: 'UDP/TCP', cat: 'route', hot: false, note: 'VPN；默认 UDP 1194' },
+  { name: 'WireGuard', full: 'WireGuard', port: '51820', proto: 'UDP', cat: 'route', hot: false, note: 'VPN；默认 UDP 51820' },
+  { name: 'NFS', full: 'Network File System', port: '2049', proto: 'TCP/UDP', cat: 'file', hot: false, note: 'Unix/Linux 网络文件系统' },
+  { name: 'DHCPv6 客户端', full: 'DHCPv6 Client', port: '546', proto: 'UDP', cat: 'name', hot: false, note: 'IPv6 地址自动配置（无状态用 SLAAC/RA）' },
+  { name: 'DHCPv6 服务器', full: 'DHCPv6 Server', port: '547', proto: 'UDP', cat: 'name', hot: false, note: 'DHCPv6 服务器' },
+  { name: 'SMTPS (提交)', full: 'SMTP over TLS', port: '465', proto: 'TCP', cat: 'mail', hot: false, note: '隐式 TLS 邮件提交；587 为 STARTTLS 提交端口' },
+  { name: 'SMTP 提交', full: 'Message Submission', port: '587', proto: 'TCP', cat: 'mail', hot: false, note: '邮件用户代理向服务器提交邮件（STARTTLS）' },
+  { name: 'QUIC / HTTP3', full: 'Quick UDP Internet Connections', port: '443', proto: 'UDP', cat: 'web', hot: false, note: 'HTTP/3 运行在 QUIC 上（UDP 443）；与传统 HTTPS TCP 443 共存' },
+  { name: 'FTP 被动数据', full: 'FTP Passive Data', port: '随机高端口', proto: 'TCP', cat: 'file', hot: false, note: 'PASV 模式下服务器告知客户端一个临时端口，由客户端主动连接' },
+  { name: 'RTP/RTCP', full: 'Real-time Transport Protocol', port: '动态端口', proto: 'UDP', cat: 'other', hot: false, note: '实时音视频媒体流，不固定端口；RTCP 做质量反馈' }
+];
+const CAT_LABEL = { web: 'Web', file: '文件传输', mail: '电子邮件', name: '域名/地址', manage: '管理/时间', route: '路由/隧道', other: '其他' };
+function renderPorts() {
+  const q = ($('#portSearch').value || '').trim().toLowerCase();
+  const cat = $('#portCat').value;
+  const list = PORTS.filter(p => {
+    if (cat === 'core') { if (!p.hot) return false; }
+    else if (cat !== 'all' && p.cat !== cat) return false;
+    if (!q) return true;
+    return (p.name + ' ' + p.full + ' ' + p.port + ' ' + p.proto + ' ' + p.note).toLowerCase().includes(q);
+  });
+  let h = '<thead><tr><th>协议</th><th>全称</th><th>端口</th><th>传输层</th><th>类别</th><th>考点 / 说明</th></tr></thead><tbody>';
+  if (!list.length) h += '<tr><td colspan="6" style="color:var(--muted)">没有匹配的协议，换个关键词试试。</td></tr>';
+  list.forEach(p => {
+    h += `<tr><td class="nowrap"><b>${p.name}</b>${p.hot ? ' <span class="badge b-amber">408</span>' : ''}</td><td class="small">${p.full}</td><td class="mono nowrap" style="color:var(--accent2);font-weight:700">${p.port}</td><td class="nowrap">${p.proto}</td><td class="nowrap">${CAT_LABEL[p.cat] || p.cat}</td><td class="small">${p.note}</td></tr>`;
+  });
+  h += '</tbody>';
+  $('#portTable').innerHTML = h;
+  $('#portCount').textContent = list.length;
+}
+$('#portSearch').addEventListener('input', renderPorts);
+$('#portCat').onchange = renderPorts;
+renderPorts();
+</script>
+</body>
+</html>

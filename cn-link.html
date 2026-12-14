@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>物理层与数据链路层 | 408 Notes</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="cn-link">
+<header id="topbar"></header>
+<div class="container">
+  <div class="page-head">
+    <div class="crumb">计算机网络 / 第 2 章 物理层 · 第 3 章 数据链路层</div>
+    <h1>物理层与数据链路层</h1>
+    <p>奈氏准则与香农公式、编码与调制、CRC / 海明码、CSMA/CD 与 CSMA/CA、以太网与交换机、PPP / HDLC、停止等待 / GBN / SR 滑动窗口。</p>
+  </div>
+  <section class="card chapter-map" aria-label="本章思维导图">
+    <h2>本章思维导图</h2>
+    <p class="cm-sub">点击节点查看该分支的考点提示，点击「进入本节详解」可跳到对应小节。</p>
+    <div id="chapterMap"></div>
+    <div class="mmap-detail" id="chapterMapDetail"></div>
+  </section>
+  <div class="with-toc">
+    <aside class="toc">
+      <b>本页目录</b>
+      <a href="#physical">1. 物理层基础</a>
+      <a href="#encoding">2. 编码与波形</a>
+      <a href="#error">3. 差错检测</a>
+      <a href="#flow">4. 流量控制与可靠传输</a>
+      <a href="#mac">5. 介质访问控制</a>
+      <a href="#ethernet">6. 以太网与交换机</a>
+      <a href="#wan">7. PPP/HDLC 与 802.11</a>
+      <a href="#exam">8. 真题风格与自测</a>
+    </aside>
+    <div class="content">
+      <!-- ========== 1 物理层 ========== -->
+      <section id="physical">
+        <h2>1. 物理层基础</h2>
+        <div class="card">
+          <h3>1.1 数据通信基础</h3>
+          <ul>
+            <li><strong>数据</strong>是运送信息的实体（有意义的符号序列）；<strong>信号</strong>是数据的电气/电磁表现。模拟信号连续变化，数字信号取离散值。</li>
+            <li><strong>码元</strong>：用一个固定时长的信号波形表示一个 k 进制数字，这个时长内的波形就是一个码元。1 码元可以携带多个比特：若码元有 V 种离散状态，则 1 码元携带 <code>log₂V</code> 比特。</li>
+            <li><strong>波特率</strong>（码元传输速率）= 每秒传输的码元数（Baud）；<strong>比特率</strong>（信息传输速率）= 每秒传输的比特数（b/s）。关系：<code>比特率 = 波特率 × log₂V</code>。</li>
+            <li>基带信号：直接来自信源的数字信号，占用从 0 开始的低频段；宽带信号：调制后搬移到高频段的信号。基带传输需要编码，宽带传输需要调制。</li>
+            <li>通信方式：单工（只能一个方向）、半双工（双向但不能同时）、全双工（双向同时）。</li>
+          </ul>
+          <div class="note blue"><b>奈氏准则（奈奎斯特定理）</b>：理想低通（无噪声、带宽有限）信道的最高码元传输率为 <code>2W Baud</code>，因此最高数据传输率为 <code>2W·log₂V (b/s)</code>，其中 W 为信道带宽（Hz），V 为码元离散状态数。它说明带宽限制了码元速率，不是比特率——可以用更复杂的编码（增大 V）提高比特率。</div>
+          <div class="note"><b>香农公式</b>：有噪声信道的极限信息传输速率 <code>C = W·log₂(1 + S/N) (b/s)</code>，S/N 为信噪比（信号平均功率/噪声平均功率）。若信噪比以 dB 给出：<code>dB = 10·log₁₀(S/N)</code>，即 S/N = 10^(dB/10)。信噪比越大或带宽越大，极限速率越高。</div>
+          <details class="fold"><summary>例题：奈氏准则与香农公式一起考</summary><div class="fold-body">
+            <p>某信道带宽 W=4 kHz，采用 16 种不同的码元状态，信噪比 S/N=30 dB。求奈氏准则和香农公式给出的最大数据率。</p>
+            <p>奈氏：2×4000×log₂16 = 2×4000×4 = 32000 b/s = <b>32 kb/s</b>。<br>
+            香农：S/N=10^(30/10)=1000，C = 4000×log₂(1001) ≈ 4000×9.967 ≈ <b>39.9 kb/s</b>。</p>
+            <p>两者共同限制：实际最大数据率不能超过两者中的较小值（本配置码元只有 16 种，受奈氏限制为 32 kb/s；如果要用到香农的 40 kb/s 需要更多码元状态）。考试要看清问的是“奈氏准则的最大数据率”还是“香农公式的极限速率”。</p>
+          </div></details>
+
+          <h3>1.2 传输介质与信道复用</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>介质</th><th>特点</th><th>典型应用 / 注意</th></tr></thead>
+            <tbody>
+              <tr><td>双绞线（UTP/STP）</td><td>便宜、易弯曲、安装方便；易受电磁干扰，距离短（约 100m 内）</td><td>以太网、电话线；RJ45 水晶头；UTP 无屏蔽、STP 有屏蔽</td></tr>
+              <tr><td>同轴电缆</td><td>抗干扰比双绞线好，带宽较高，较粗较贵</td><td>早期总线以太网、有线电视（CATV）</td></tr>
+              <tr><td>光纤</td><td>抗电磁干扰、损耗小、带宽极大、保密性好；单模（纤芯细、激光、长距离）多模（纤芯粗、LED、短距离）</td><td>主干网、长途通信；光纤两端需光电转换</td></tr>
+              <tr><td>无线介质</td><td>无线电波、微波（直线视距，需中继）、红外（视距、短距）、卫星</td><td>WLAN、卫星通信、微波接力</td></tr>
+            </tbody>
+          </table></div>
+          <div class="grid2">
+            <div class="proto-card"><h4>信道复用技术</h4>
+              <ul class="small">
+                <li><b>FDM 频分复用</b>：不同用户占用不同频段，同时传输（模拟信道常用）。</li>
+                <li><b>TDM 时分复用</b>：不同用户占用不同时隙，每个用户周期性占一个时隙；同步 TDM 可能浪费空闲时隙。</li>
+                <li><b>STDM 统计时分复用</b>：按需动态分配时隙，提高线路利用率。</li>
+                <li><b>WDM 波分复用</b>：光的频分复用，一根光纤中传输多个不同波长的光载波。</li>
+                <li><b>CDMA 码分复用</b>：每个站分配相互正交的码片序列；发送 1 发原码，发送 0 发反码，不发送为 0；接收方用对应码片做内积（相关运算）恢复信号。抗干扰、保密、多用户共享同一频段。</li>
+              </ul>
+            </div>
+            <div class="proto-card"><h4>三种交换方式</h4>
+              <ul class="small">
+                <li><b>电路交换</b>：建立连接（预留资源）→ 通信 → 释放连接；通信时独占线路、时延小、实时性好；资源利用率低，不适合突发数据。</li>
+                <li><b>报文交换</b>：整个报文存储转发；不需要建立连接，但时延大、结点需大缓存。</li>
+                <li><b>分组交换</b>：把报文分成小的分组，逐段存储转发，实现流水线；时延比报文交换小、线路利用率高；可能丢包/乱序。</li>
+                <li>分组交换分<b>数据报</b>（无连接，每个分组独立选路，不保证按序）和<b>虚电路</b>（先建立虚电路，分组携带虚电路号，按序到达，建立/拆除有开销）。</li>
+              </ul>
+            </div>
+          </div>
+          <h3>1.3 调制：把数字信号搬到载波上</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>调制方式</th><th>原理</th><th>每个码元携带的比特数 / 备注</th></tr></thead>
+            <tbody>
+              <tr><td>ASK 幅移键控</td><td>用载波幅度的变化表示 0/1（如 1 有载波、0 无载波）</td><td>抗干扰差，实现简单；也可以多电平（如 4ASK）</td></tr>
+              <tr><td>FSK 频移键控</td><td>用载波频率的变化表示数据</td><td>抗干扰优于 ASK，占用频带较宽</td></tr>
+              <tr><td>PSK 相移键控</td><td>用载波相位的变化表示数据（如 2PSK 用 0/π 相位）</td><td>抗干扰较好；4PSK 每码元 2 bit</td></tr>
+              <tr><td>QAM 正交幅度调制</td><td>同时改变幅度和相位，常见星座图 16QAM、64QAM</td><td>16QAM 每码元 4 bit；64QAM 每码元 6 bit；速率高但抗干扰要求更高</td></tr>
+            </tbody>
+          </table></div>
+          <p class="small">数据率 = 波特率 × log₂V（V 为码元状态数/调制电平组合数），这也是为什么“波特率相同，用 QAM 可以传更多比特”。</p>
+          <details class="fold"><summary>例题：三种交换方式的总时延比较</summary><div class="fold-body">
+            <p>报文长 1000 bit，分成 10 个 100 bit 的分组，经过 3 段链路（2 个中间结点），链路带宽 10 kb/s，每段链路传播时延 1 ms，忽略处理/排队时延，电路交换建立时间 0.2 s。比较三种交换方式的总时延。</p>
+            <ul>
+              <li><b>电路交换</b>：0.2 s（建立）+ 1000/10000 = 0.1 s（发送）+ 3×1 ms（传播）= <b>0.303 s</b>。</li>
+              <li><b>报文交换</b>：每段链路都要完整接收后再发送，3 × (1000/10000) = 0.3 s + 3 ms = <b>0.303 s</b>（与电路交换接近，但没算建立；大报文时更慢）。</li>
+              <li><b>分组交换</b>：第 1 个分组经过 3 段链路用 3×10 ms；之后 9 个分组流水线，每个只需再经过 1 段链路 10 ms；发送总时长 (3 + 9)×10 ms = 0.12 s，加上传播 3 ms = <b>0.123 s</b>。分组交换明显更快，且不需要预先建立连接。</li>
+            </ul>
+            <p class="small">分组交换一般公式（k 段链路，N 个分组，单段发送时延 t）：总发送时延 = (k + N − 1)·t；报文交换/电路交换（不计建立）约为 k·(报文总长/带宽)。注意最后一个分组可能不足一个最大分组长度。</p>
+          </div></details>
+        </div>
+      </section>
+
+      <!-- ========== 2 编码 ========== -->
+      <section id="encoding">
+        <h2>2. 编码与波形</h2>
+        <div class="card">
+          <div class="table-wrap"><table>
+            <thead><tr><th>编码</th><th>规则</th><th>是否自带时钟</th><th>编码效率 / 备注</th></tr></thead>
+            <tbody>
+              <tr><td>不归零码 NRZ</td><td>高电平表示 1，低电平表示 0（或反之），整个码元期间电平不变</td><td>否</td><td>实现简单；长串 0 或 1 时接收方无法同步</td></tr>
+              <tr><td>归零码 RZ</td><td>每个码元中间信号回到零电平；1 与 0 用正/负脉冲区分</td><td>有一定同步能力</td><td>码元中间归零，占用更多带宽</td></tr>
+              <tr><td>曼彻斯特编码</td><td>每个码元中间必有一次跳变（自同步）；跳变方向表示数据，如 1=高→低、0=低→高</td><td>是</td><td>编码效率 50%，波特率是比特率的 2 倍；10BASE-T 使用</td></tr>
+              <tr><td>差分曼彻斯特</td><td>位中间必跳变（时钟）；位开始处是否跳变表示数据（如有跳变=0、无跳变=1）</td><td>是</td><td>比曼彻斯特抗干扰好；效率 50%</td></tr>
+              <tr><td>4B/5B</td><td>每 4 bit 数据映射成 5 bit 码字再发送（码字中保证有足够跳变供时钟恢复）</td><td>配合物理层编码</td><td>效率 80%；100BASE-TX 用 4B/5B + MLT-3</td></tr>
+            </tbody>
+          </table></div>
+          <div class="lab">
+            <div class="lab-head">交互：编码波形生成器 <span class="tag">输入任意 01 串</span></div>
+            <div class="controls">
+              <label>编码 <select id="encType">
+                <option value="nrz">不归零码 NRZ</option>
+                <option value="rz">归零码 RZ</option>
+                <option value="man" selected>曼彻斯特</option>
+                <option value="dman">差分曼彻斯特</option>
+              </select></label>
+              <label>比特串 <input type="text" id="encBits" value="01101001" style="width:160px"></label>
+              <button class="btn primary" id="encGo">画波形</button>
+            </div>
+            <div class="viz"><svg id="encSvg" viewBox="0 0 600 160" width="600" height="160"></svg></div>
+            <div class="log" id="encLog"></div>
+          </div>
+          <div class="note">曼彻斯特/差分曼彻斯特的约定方向在各教材中可能相反（1=高→低 或 1=低→高），考试判断题只要看“位中间有跳变、跳变表示数据”即可；本页波形在说明中写明了约定。</div>
+        </div>
+      </section>
+
+      <!-- ========== 3 差错检测 ========== -->
+      <section id="error">
+        <h2>3. 差错检测：CRC 与海明码</h2>
+        <div class="card">
+          <h3>3.1 奇偶校验与 CRC</h3>
+          <ul>
+            <li><strong>奇偶校验</strong>：增加 1 位校验位，使 1 的个数为奇数（奇校验）或偶数（偶校验）。只能检测出<strong>奇数个比特</strong>出错，无法检测偶数个比特错，也不能纠错。</li>
+            <li><strong>CRC 循环冗余校验</strong>：给定 r 阶生成多项式 G(x)（二进制位串），发送端在数据后补 r 个 0，用模 2 除法（异或，不借位）除以 G(x)，得到 r 位余数 R，把 R 作为 <strong>FCS 帧检验序列</strong> 附在数据后发送（发送帧 = 数据 + R）。接收端用同一个 G(x) 去除收到的帧，余数为 0 则认为无差错（只是“认为”，理论上仍可能漏检）。</li>
+            <li>CRC 只能<strong>检错</strong>不能纠错；检错能力强，开销小，广泛用于数据链路层（帧尾 FCS）。</li>
+          </ul>
+          <div class="lab">
+            <div class="lab-head">交互：CRC 计算器 <span class="tag">模 2 除法，显示每一步异或</span></div>
+            <div class="controls">
+              <label>数据位 <input type="text" id="crcData" value="101001" style="width:170px"></label>
+              <label>生成多项式 G(x) <input type="text" id="crcGen" value="1101" style="width:110px"></label>
+              <button class="btn primary" id="crcBtn">计算 FCS</button>
+              <span class="small">默认 G(x)=x³+x²+1 → 1101</span>
+            </div>
+            <div class="readout" id="crcOut"><span class="chip">等待计算</span></div>
+            <div class="log" id="crcLog"></div>
+          </div>
+          <details class="fold"><summary>海明码：怎么算校验位、怎么纠错</summary><div class="fold-body">
+            <p>若信息位 n 位，校验位 k 位，需满足 <code>2^k ≥ n + k + 1</code>；总码长 n+k。例：n=4 时，k 最小为 3（2³=8 ≥ 4+3+1=8），得到 (7,4) 海明码。</p>
+            <p>码位编号 1~7：第 1、2、4 位是校验位 P₁、P₂、P₄；第 3、5、6、7 位是信息位 D₁、D₂、D₃、D₄。校验规则（偶校验）：P₁ 负责编号二进制最低位为 1 的位（1,3,5,7）；P₂ 负责第二位为 1 的位（2,3,6,7）；P₄ 负责第三位为 1 的位（4,5,6,7）。</p>
+            <p><b>例</b>：信息位 D₁D₂D₃D₄ = 1 0 1 0。</p>
+            <ul>
+              <li>P₁ = D₁⊕D₂⊕D₄ = 1⊕0⊕0 = <b>1</b>（位置 3,5,7 对应 D₁,D₂,D₄）</li>
+              <li>P₂ = D₁⊕D₃⊕D₄ = 1⊕1⊕0 = <b>0</b>（位置 3,6,7 对应 D₁,D₃,D₄）</li>
+              <li>P₄ = D₂⊕D₃⊕D₄ = 0⊕1⊕0 = <b>1</b>（位置 5,6,7 对应 D₂,D₃,D₄）</li>
+            </ul>
+            <p>码字位置 1~7：P₁=1, P₂=0, D₁=1, P₄=1, D₂=0, D₃=1, D₄=0 → <b>1 0 1 1 0 1 0</b>。接收端重新计算三组校验，若出错，校验结果（P₄P₂P₁）组成的二进制数就是出错位的编号：例如算出 011（十进制 3）表示第 3 位出错，把该位取反即可纠正。</p>
+            <p><b>海明距离 d</b>：一个编码中任意两个合法码字的最小不同位数。检测 d 位错要求最小海明距离 ≥ d+1；纠正 t 位错要求 ≤ 2t+1（即最小距离 ≥ 2t+1）。（408 主要考“检 1 位错/纠 1 位错”的基本结论和校验位数计算。）</p>
+          </div></details>
+        </div>
+      </section>
+
+      <!-- ========== 4 流量控制 ========== -->
+      <section id="flow">
+        <h2>4. 流量控制与可靠传输：停止等待、GBN、SR</h2>
+        <div class="card">
+          <div class="table-wrap"><table>
+            <thead><tr><th>协议</th><th>发送窗口</th><th>接收窗口</th><th>序号位数 n 与窗口限制</th><th>确认/重传</th><th>信道利用率</th></tr></thead>
+            <tbody>
+              <tr><td>停止等待</td><td>1</td><td>1</td><td>n≥1，序号 2 个（0/1）</td><td>每帧单独确认；超时重传该帧</td><td>U = Td / (Td + RTT + Ta)；Td 帧发送时延，Ta ACK 发送时延</td></tr>
+              <tr><td>后退 N 帧 GBN</td><td>&gt;1</td><td>1</td><td><b>W_T ≤ 2ⁿ − 1</b></td><td>累计确认（ACKn 表示前 n 帧都收到）；超时回退重传所有未确认帧；失序帧接收方丢弃</td><td>W·Td &lt; Td+RTT+Ta 时 U = W·Td/(Td+RTT+Ta)，否则 U=1</td></tr>
+              <tr><td>选择重传 SR</td><td>&gt;1</td><td>&gt;1</td><td><b>W_T + W_R ≤ 2ⁿ</b>，通常 W_T = W_R = 2^(n−1)</td><td>接收方缓存失序帧并逐个确认；发送方只重传超时的缺失帧</td><td>与窗口公式相同（W 为发送窗口）</td></tr>
+            </tbody>
+          </table></div>
+          <div class="note">为什么 GBN 发送窗口最大是 2ⁿ−1？如果窗口 = 2ⁿ，接收方无法区分重传的旧帧和新帧（序号循环重复）。而 SR 需要收发双方各缓存窗口，要求 W_T + W_R ≤ 2ⁿ，否则同样会混淆。停止等待每帧都等一个 RTT，效率最低；滑动窗口允许多帧“在途”实现流水线。</div>
+
+          <div class="lab">
+            <div class="lab-head">交互：GBN vs SR 滑动窗口动画 <span class="tag">帧 2 丢失场景</span></div>
+            <div class="controls">
+              <label>协议 <select id="swProto"><option value="gbn">后退 N 帧 GBN</option><option value="sr">选择重传 SR</option></select></label>
+              <button class="btn" id="swPrev">上一步</button>
+              <button class="btn primary" id="swNext">下一步</button>
+              <button class="btn warm" id="swAuto">自动播放</button>
+              <button class="btn ghost" id="swReset">重置</button>
+              <span class="chip" id="swInfo">步骤 1 / 1</span>
+            </div>
+            <p class="small">场景：有 5 个帧要发送，发送窗口 = 3，途中帧 2 丢失（红色）。黄色=窗口内允许发送/接收，绿色=成功/已交付，红色=丢失。</p>
+            <div class="grid2">
+              <div>
+                <div class="small">发送窗口（发送方视角）</div>
+                <div class="cells" id="swSnd" style="min-height:40px"></div>
+                <div class="small">信道中的帧（在途）</div>
+                <div class="cells" id="swChan" style="min-height:40px"></div>
+                <div class="small">已交付上层</div>
+                <div class="cells" id="swDeliv" style="min-height:40px"></div>
+              </div>
+              <div>
+                <div class="small">接收窗口（接收方视角）</div>
+                <div class="cells" id="swRcvWin" style="min-height:40px"></div>
+                <div class="small">接收缓存（失序但已收）</div>
+                <div class="cells" id="swBuf" style="min-height:40px"></div>
+                <div class="readout"><span class="chip">已收到 ACK：<b id="swAcks">—</b></span></div>
+              </div>
+            </div>
+            <div class="log" id="swLog"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 5 介质访问控制 ========== -->
+      <section id="mac">
+        <h2>5. 介质访问控制：CSMA/CD 与 CSMA/CA</h2>
+        <div class="card">
+          <div class="grid2">
+            <div class="proto-card"><h4>静态划分信道</h4>
+              <ul class="small">
+                <li>频分多址 FDMA、时分多址 TDMA、码分多址 CDMA：把信道资源预先分配给各用户，不会冲突，但突发业务时利用率低。</li>
+                <li>CDMA 每个站用正交码片序列（如 2G 中每站 64 位码片）；发送 1 发原码、发送 0 发反码、不发送为全 0。接收方用对应站的码片做内积（相关运算），结果归一化后为 +1（发送 1）、−1（发送 0）或 0（未发送）。不同站的码片序列两两正交（内积为 0），所以能分离出各自信号。</li>
+                <li>轮询访问：令牌环（802.5）中令牌在环上循环，拿到令牌的站才能发送帧；无冲突、时延有界，但令牌丢失/重复需要维护。</li>
+              </ul>
+            </div>
+            <div class="proto-card"><h4>随机访问 CSMA</h4>
+              <ul class="small">
+                <li>ALOHA：随时发；纯 ALOHA 吞吐量最大约 18.4%，时隙 ALOHA 约 36.8%。</li>
+                <li>CSMA（载波监听）：先听后发。1-坚持（空闲立即发，冲突概率高）；非坚持（忙则随机等，时延大）；p-坚持（空闲时以概率 p 发，1−p 等到下一时隙）。</li>
+                <li>CSMA/CD（带冲突检测）：用于以太网总线/半双工：先听后发、边发边听、冲突停发、随机重发。最小帧长与争用期 2τ 的关系是必考点。</li>
+                <li>CSMA/CA（带冲突避免）：用于无线 802.11；不能可靠检测冲突（信号衰减/隐蔽站），所以要 ACK、随机退避、可选 RTS/CTS 预约。</li>
+              </ul>
+            </div>
+          </div>
+          <h3>CSMA/CD 的两个关键量</h3>
+          <ul>
+            <li><strong>争用期 2τ</strong>（碰撞窗口）：τ 是单程端到端传播时延。发送方发送一帧后，最迟要经过 2τ 才能确定没有发生冲突（信号走到最远端再冲突信号返回）。以太网把争用期取为 51.2 μs（10 Mb/s 时对应 512 bit 即 64 B）。</li>
+            <li><strong>最短帧长 = 争用期 × 带宽 = 2τ × R</strong>。如果帧太短，发送方在冲突信号返回前就发完了，会错误地认为发送成功。所以以太网规定最小帧长 64 B。</li>
+          </ul>
+          <div class="lab">
+            <div class="lab-head">交互：最短帧长计算器 <span class="tag">最短帧长 = 2τ × 带宽</span></div>
+            <div class="controls">
+              <label>带宽 <input type="number" id="cdR" value="100" style="width:90px"> Mb/s</label>
+              <label>争用期 2τ <input type="number" id="cdTau" value="5.12" step="0.01" style="width:90px"> μs</label>
+              <button class="btn primary" id="cdBtn">计算最短帧长</button>
+            </div>
+            <div class="readout" id="cdOut"></div>
+            <div class="log" id="cdLog">1 Mb/s × 1 μs = 1 bit（因为 10⁶ bit/s × 10⁻⁶ s = 1 bit）。</div>
+          </div>
+          <div class="note">CSMA/CD 只能用于半双工总线型以太网；全双工交换式以太网中每个端口独占链路、不会冲突，不再使用 CSMA/CD。CSMA/CA 使用 ACK 确认，不能检测冲突；RTS/CTS 可以缓解“隐蔽站”问题（发送前先预约信道）。</div>
+          <p><strong>退避算法（截断二进制指数退避）</strong>：冲突后重传次数 i 增加，从整数集合 <code>{0,1,…,2^k−1}</code> 中随机取 r，其中 <code>k=min(i,10)</code>，等待 r 个争用期（2τ）后再重试；重传 16 次仍失败则丢弃该帧。重传次数越多，可选等待范围越大，从而降低再次冲突的概率。以太网还规定最小帧间隔 9.6 μs（10 Mb/s），即一帧发完后要等待这段时间才能发下一帧。</p>
+        </div>
+      </section>
+
+      <!-- ========== 6 以太网与交换机 ========== -->
+      <section id="ethernet">
+        <h2>6. 以太网与交换机</h2>
+        <div class="card">
+          <h3>6.1 IEEE 802.3 MAC 帧格式</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>字段</th><th>长度</th><th>作用</th></tr></thead>
+            <tbody>
+              <tr><td>前导码 Preamble</td><td>7 B</td><td>10101010… 用于接收方时钟同步（不属于帧长）</td></tr>
+              <tr><td>帧开始定界符 SFD</td><td>1 B</td><td>10101011，标志帧的开始（不属于帧长）</td></tr>
+              <tr><td>目的地址 DA</td><td>6 B</td><td>接收方 MAC 地址（单播/广播/组播）</td></tr>
+              <tr><td>源地址 SA</td><td>6 B</td><td>发送方 MAC 地址</td></tr>
+              <tr><td>类型/长度</td><td>2 B</td><td>上层协议类型（如 0x0800 IPv4、0x0806 ARP、0x86DD IPv6）或数据长度</td></tr>
+              <tr><td>数据</td><td>46~1500 B</td><td>上层数据；不足 46 B 要填充；最大 1500 B 即 MTU</td></tr>
+              <tr><td>FCS 帧检验序列</td><td>4 B</td><td>CRC 校验，接收端检测差错</td></tr>
+            </tbody>
+          </table></div>
+          <div class="note">帧长（从 DA 到 FCS）范围 <b>64~1518 B</b>；其中数据字段 46~1500 B。为什么最小 46 B？因为总长 64 B 减去首部 14 B（DA+SA+类型）再减 FCS 4 B = 46 B。若上层数据不足 46 B（例如 20 B 的 IP 头 + 8 B 数据 = 28 B），要填充到 46 B，接收方再根据 IP 首部总长度去掉填充。MAC 地址 48 位：广播地址 FF-FF-FF-FF-FF-FF；首字节最低位 I/G=0 单播、=1 组播；次低位 U/L 表示全球/本地管理。</div>
+
+          <div class="lab">
+            <div class="lab-head">交互：交换机自学习与转发 <span class="tag">MAC 表逐帧建立</span></div>
+            <div class="controls">
+              <button class="btn" id="swiPrev">上一步</button>
+              <button class="btn primary" id="swiNext">下一步</button>
+              <button class="btn warm" id="swiAuto">自动播放</button>
+              <button class="btn ghost" id="swiReset">重置</button>
+              <span class="chip" id="swiInfo">步骤 1 / 1</span>
+            </div>
+            <p class="small">4 台主机 A、B、C、D 分别接交换机端口 1、2、3、4。交换机的规则：收到帧先学习“源 MAC → 入端口”；再查目的 MAC：表中有则只从对应端口转发，没有则向除入端口外的所有端口泛洪。</p>
+            <div class="small">主机与端口：</div>
+            <div class="cells" id="swiHosts" style="min-height:40px"></div>
+            <div class="readout"><span class="chip">当前帧：<b id="swiFrame">—</b></span></div>
+            <div class="table-wrap"><table class="tbl-compact" id="swiTable"></table></div>
+            <div class="log" id="swiLog"></div>
+          </div>
+          <div class="note">交换机每个端口是一个冲突域，默认所有端口在同一广播域；VLAN 可把广播域划分开（不同 VLAN 间通信需路由器或三层交换机）。交换机工作在数据链路层，不修改 IP 首部；MAC 表项有老化时间，避免拓扑变更后失效。</div>
+          <div class="grid2">
+            <div class="proto-card"><h4>VLAN 802.1Q</h4><p class="small">在以太网帧源 MAC 地址后插入 4 字节标签：TPID（0x8100，2 B）+ 优先级 PRI（3 bit）+ CFI/DEI（1 bit）+ VLAN ID（12 bit，可划分 4096 个 VLAN，可用 1~4094）。Trunk 链路携带标签在交换机间传输，Access 端口连接主机时通常去标签。</p></div>
+            <div class="proto-card"><h4>以太网与 802.11 对比</h4><p class="small">以太网：CSMA/CD，冲突检测，无 ACK（不可靠，由高层保证）；802.11 无线：CSMA/CA，冲突避免 + ACK 确认（链路层确认重传），帧格式与以太网不同，有 4 个地址字段；无线不能可靠进行冲突检测。</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 7 PPP/HDLC/802.11 ========== -->
+      <section id="wan">
+        <h2>7. PPP、HDLC 与 802.11 无线局域网</h2>
+        <div class="card">
+          <div class="table-wrap"><table>
+            <thead><tr><th>协议</th><th>面向</th><th>帧定界与透明传输</th><th>可靠性</th><th>主要用途 / 特点</th></tr></thead>
+            <tbody>
+              <tr><td>PPP</td><td>字节（异步/同步均可）</td><td>异步：字节填充（7E/7D 转义）；同步：零比特填充（类似 HDLC）</td><td>不可靠（无序号、无确认、无重传、无流量控制）</td><td>点对点链路（拨号、PPPoE 宽带接入）；支持多种网络层协议（LCP 建链、NCP 配置网络层），认证 PAP（明文）/CHAP（挑战）</td></tr>
+              <tr><td>HDLC</td><td>比特</td><td>帧定界 01111110（F），零比特填充（连续 5 个 1 后插 0）</td><td>可靠（有编号/确认/重传）</td><td>点对点/多点链路；信息帧 I、监督帧 S、无编号帧 U</td></tr>
+            </tbody>
+          </table></div>
+          <div class="note"><b>PPP 帧格式</b>：F(7E) | 地址 FF | 控制 03 | 协议(2B) | 信息(≤1500B) | FCS(2B) | F(7E)。异步传输时的字节填充：数据中的 0x7E 变成 7D 5E，0x7D 变成 7D 5D，小于 0x20 的控制字符变成 7D (字符 XOR 0x20)。同步传输时用零比特填充（同 HDLC）。注意 PPP 帧中的 FF 03 是默认的地址与控制字段，不是必须被填充的转义字符本身。</div>
+          <div class="note blue"><b>零比特填充</b>：发送端扫描比特流，每遇到连续 5 个 1 就在后面插入一个 0（不管下一个比特是 0 还是 1）；接收端每收到连续 5 个 1 就删掉紧随其后的 0，还原原始数据。这样数据里不会出现 01111110（6 个连续 1 的定界符），实现透明传输。例：原始数据 01111110… 会被填充成 011111010…。</div>
+          <h3>802.11 无线局域网要点</h3>
+          <ul>
+            <li>工作在 2.4/5 GHz 频段，使用 CSMA/CA（载波监听多路访问/冲突避免），链路层使用 ACK 确认。</li>
+            <li>帧间间隔：SIFS（最短，用于 ACK、CTS 等需要立即响应的帧）、PIFS（中等，用于 AP 轮询）、DIFS（最长，普通数据帧发送前必须等待信道空闲 DIFS）。</li>
+            <li>发送流程图：监听信道空闲 DIFS → 进入随机退避（竞争窗口）→ 发送数据帧 → 接收方收到后用 SIFS 间隔回 ACK；若发送方未收到 ACK 则重传。</li>
+            <li>RTS/CTS 可选：发送方先发 RTS（请求发送），接收方后回 CTS（允许发送）；其他站根据 RTS/CTS 设置 NAV 虚拟载波监听，在预约期间不发送，缓解隐蔽站冲突。</li>
+            <li>基础设施模式：所有站点通过 AP 接入，AP 构成 BSS，SSID 是网络名；Ad hoc 模式：没有 AP，站点对站点直接通信。</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ========== 8 真题 ========== -->
+      <section id="exam">
+        <h2>8. 真题风格例题与自测</h2>
+        <div class="card">
+          <details class="fold"><summary>例 1：CRC 计算与接收端校验</summary><div class="fold-body">
+            <p>数据位 D=101001，生成多项式 G(x)=x³+x²+1（即 1101），求 CRC 校验位和发送帧。</p>
+            <p>数据后补 3 个 0：101001000。模 2 除以 1101（异或，不借位）：</p>
+<pre>第 1 次：1010 ⊕ 1101 = 0111
+第 2 次：1110 ⊕ 1101 = 0011
+第 3 次：1110 ⊕ 1101 = 0011
+第 4 次：1100 ⊕ 1101 = 0001
+余数（后 3 位）：001</pre>
+            <p>FCS = <b>001</b>，发送帧 = <b>101001001</b>。接收端用 1101 除 101001001，余数为 0，说明（在 CRC 能力范围内）未检测到差错。注意 CRC 只能检错，不能纠正。</p>
+          </div></details>
+          <details class="fold"><summary>例 2：窗口大小与信道利用率</summary><div class="fold-body">
+            <p>链路发送时延 Td=1 ms，RTT=4 ms，ACK 发送时延 Ta=0；分别求停止等待、GBN（W=3）的信道利用率。</p>
+            <p>停止等待：U = Td/(Td+RTT+Ta) = 1/(1+4) = 0.2 = <b>20%</b>。<br>
+            GBN：W·Td = 3 ms &lt; Td+RTT+Ta = 5 ms，所以 U = W·Td/(Td+RTT+Ta) = 3/5 = <b>60%</b>。若 W=6，W·Td=6 ≥ 5，U=1（100%），因为管道已被流水线填满。</p>
+          </div></details>
+          <details class="fold"><summary>例 3：GBN 与 SR 的序号位数</summary><div class="fold-body">
+            <p>若帧序号用 3 位二进制表示，GBN 和 SR 的发送窗口最大分别是多少？</p>
+            <p>GBN：W_T ≤ 2ⁿ−1 = 8−1 = <b>7</b>。SR：W_T + W_R ≤ 2ⁿ，若收发窗口相等，则 W_T = W_R ≤ 2^(n−1) = <b>4</b>。</p>
+          </div></details>
+          <details class="fold"><summary>例 4：PPP 字节填充与以太网帧长</summary><div class="fold-body">
+            <p>（1）PPP 异步链路上要发送 7E 7D 1F 这三个字节，填充后的字节序列是？</p>
+            <p><b>答</b>：7E → 7D 5E；7D → 7D 5D；1F（&lt;0x20）→ 7D (1F XOR 20 = 3F) → 7D 3F。所以填充后为 <b>7D 5E 7D 5D 7D 3F</b>。</p>
+            <p>（2）以太网帧数据字段长度最小是多少？若网络层交下来一个 28 B 的 IP 数据报，数据链路层要填充多少字节？</p>
+            <p><b>答</b>：数据字段最小 46 B；需要填充 46−28 = <b>18 B</b>，使整个帧（不含前导码和 SFD）达到最小 64 B。</p>
+          </div></details>
+
+          <h3>自测</h3>
+          <div class="quiz" data-answer="B">
+            <div class="q">1. 对于带宽为 3 kHz、码元有 4 种状态、无噪声的理想低通信道，按奈氏准则最大数据率是？</div>
+            <div class="opts"><button class="opt" data-k="A">A. 6 kb/s</button><button class="opt" data-k="B">B. 12 kb/s</button><button class="opt" data-k="C">C. 24 kb/s</button><button class="opt" data-k="D">D. 3 kb/s</button></div>
+            <div class="explain">2W·log₂V = 2×3000×log₂4 = 2×3000×2 = 12000 b/s = 12 kb/s。</div>
+          </div>
+          <div class="quiz" data-answer="C">
+            <div class="q">2. 关于 CSMA/CD 最短帧长，正确的是？</div>
+            <div class="opts"><button class="opt" data-k="A">A. 最短帧长 = 传播时延 × 带宽</button><button class="opt" data-k="B">B. 最短帧长与网络带宽无关</button><button class="opt" data-k="C">C. 最短帧长 = 争用期（2τ）× 带宽</button><button class="opt" data-k="D">D. 最短帧长 = RTT × 带宽 / 2</button></div>
+            <div class="explain">要保证发送方在冲突信号返回前帧还没有发完，帧的发送时延必须 ≥ 2τ，因此最短帧长 = 2τ × R。10 Mb/s 以太网最短帧长 64 B（512 bit，对应争用期 51.2 μs）。</div>
+          </div>
+          <div class="quiz" data-answer="A">
+            <div class="q">3. 帧序号为 4 位时，选择重传 SR 的收发窗口相等，则窗口最大为？</div>
+            <div class="opts"><button class="opt" data-k="A">A. 8</button><button class="opt" data-k="B">B. 15</button><button class="opt" data-k="C">C. 16</button><button class="opt" data-k="D">D. 4</button></div>
+            <div class="explain">SR 要求 W_T + W_R ≤ 2ⁿ = 16，收发窗口相等时各为 8。GBN 才是 2ⁿ−1=15。</div>
+          </div>
+          <div class="quiz" data-answer="D">
+            <div class="q">4. 下列说法错误的是？</div>
+            <div class="opts"><button class="opt" data-k="A">A. CRC 只能检错不能纠错</button><button class="opt" data-k="B">B. 海明码可以纠正 1 位错误</button><button class="opt" data-k="C">C. 曼彻斯特编码每个码元中间都有跳变</button><button class="opt" data-k="D">D. CSMA/CA 可以像 CSMA/CD 一样在发送过程中可靠检测冲突</button></div>
+            <div class="explain">无线环境中无法可靠检测冲突（信号衰减、隐蔽站），所以 CSMA/CA 采用冲突避免、ACK 确认、随机退避等机制。</div>
+          </div>
+          <div class="quiz" data-answer="B">
+            <div class="q">5. 交换机收到一帧，源 MAC 为 A、目的 MAC 为 B；若交换机的 MAC 表中有 A→端口1、B→端口2，则交换机？</div>
+            <div class="opts"><button class="opt" data-k="A">A. 向所有端口泛洪</button><button class="opt" data-k="B">B. 更新/刷新 A 的表项，并从端口 2 转发该帧</button><button class="opt" data-k="C">C. 丢弃该帧</button><button class="opt" data-k="D">D. 向路由器转发</button></div>
+            <div class="explain">自学习：源地址用于学习/刷新；目的地址已知则只从对应端口转发（若目的端口等于入端口则可过滤）。只有目的地址不在表中时才泛洪。</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<footer id="sitefoot"></footer>
+<script src="assets/common.js"></script>
+<script>
+const { $, $$, svgEl } = Site;
+
+/* ===== 本章思维导图 ===== */
+Site.chapterMap($('#chapterMap'), {
+  t: '物理层与链路层',
+  d: '物理层关注比特如何传输，数据链路层关注相邻结点之间如何成帧、检错、流控与共享信道。',
+  c: [
+    { t: '物理层基础', href: 'cn-link.html#physical', d: '数据通信基础、奈氏准则、香农公式、调制与编码。', c: [
+      { t: '奈氏与香农', d: '奈氏：2W·log2V；香农：W·log2(1+S/N)；信噪比 dB=10·log10(S/N)。', href: 'cn-link.html#physical' },
+      { t: '编码与调制', d: 'NRZ、RZ、曼彻斯特、差分曼彻斯特、4B/5B；ASK/FSK/PSK/QAM。', href: 'cn-link.html#encoding' }
+    ] },
+    { t: '信道与交换', href: 'cn-link.html#physical', d: 'FDM/TDM/STDM/WDM/CDMA；电路交换、报文交换、分组交换。', c: [
+      { t: '信道复用', d: 'FDM 按频分、TDM 按时分、WDM 波分、CDMA 正交码片；STDM 按需分配。', href: 'cn-link.html#physical' },
+      { t: '三种交换', d: '电路交换独占时延小；报文交换整包存储转发；分组交换流水线、利用率高。', href: 'cn-link.html#physical' }
+    ] },
+    { t: '链路层基础', href: 'cn-link.html#error', d: '封装成帧、透明传输、差错检测；CRC 只能检错、海明码可纠 1 位错。', c: [
+      { t: '组帧与透明传输', d: '字符计数、字符填充、零比特填充、违规编码；HDLC 连续 5 个 1 插 0。', href: 'cn-link.html#error' },
+      { t: '差错检测', d: 'CRC 模 2 除法求余数作 FCS；海明码 2^k ≥ n+k+1，校验位位置为 2 的幂。', href: 'cn-link.html#error' }
+    ] },
+    { t: '流量控制', href: 'cn-link.html#flow', d: '停止等待、后退 N 帧（GBN）、选择重传（SR）的窗口与序号限制。', c: [
+      { t: '停止等待与利用率', d: '每帧等待确认；U=Td/(Td+RTT+Ta)；序号只需 1 位。', href: 'cn-link.html#flow' },
+      { t: 'GBN 与 SR', d: 'GBN 接收窗口 1、累计确认、W≤2^n−1；SR 缓存失序帧，W_T+W_R≤2^n。', href: 'cn-link.html#flow' }
+    ] },
+    { t: '介质访问控制', href: 'cn-link.html#mac', d: 'CSMA 系列、CSMA/CD 争用期与最短帧长、CSMA/CA 冲突避免。', c: [
+      { t: 'CSMA/CD', d: '先听后发、边发边听；最短帧长 = 2τ×带宽；以太网最小 64 B；截断二进制指数退避。', href: 'cn-link.html#mac' },
+      { t: 'CSMA/CA', d: '无线不能可靠检测冲突；DIFS 后随机退避、ACK 确认、RTS/CTS 可选。', href: 'cn-link.html#mac' }
+    ] },
+    { t: '局域网与广域', href: 'cn-link.html#ethernet', d: '以太网帧、交换机自学习与 VLAN；PPP / HDLC 与 802.11。', c: [
+      { t: '以太网与交换机', d: 'MAC 帧 64~1518 B、数据字段 46~1500 B；交换机自学习源 MAC、未知目的泛洪。', href: 'cn-link.html#ethernet' },
+      { t: 'PPP 与 802.11', d: 'PPP 面向字节、不可靠、字节填充；HDLC 面向比特、零比特填充；802.11 用 CSMA/CA。', href: 'cn-link.html#wan' }
+    ] }
+  ]
+}, $('#chapterMapDetail'));
+
+function Stepper(prefix, delay) {
+  const el = id => document.getElementById(prefix + id);
+  const prev = el('Prev'), next = el('Next'), auto = el('Auto'), reset = el('Reset'), info = el('Info');
+  let steps = [], render = null, idx = 0, timer = null, d = delay || 700;
+  const stop = () => { if (timer) { clearInterval(timer); timer = null; } };
+  const show = k => { if (!steps.length || !render) return; idx = Math.max(0, Math.min(steps.length - 1, k)); render(steps[idx], idx); info.textContent = `步骤 ${idx + 1} / ${steps.length}`; };
+  prev.onclick = () => { stop(); show(idx - 1); };
+  next.onclick = () => { stop(); show(idx + 1); };
+  auto.onclick = () => { if (timer) { stop(); return; } if (idx >= steps.length - 1) show(0); timer = setInterval(() => { if (idx >= steps.length - 1) { stop(); return; } show(idx + 1); }, d); };
+  reset.onclick = () => { stop(); show(0); };
+  return { set(list, fn, newDelay) { stop(); steps = list; render = fn; if (newDelay) d = newDelay; show(0); }, refresh() { stop(); show(idx); }, stop };
+}
+
+/* ================= 编码波形 ================= */
+function buildSegments(bits, type) {
+  const bw = 60, x0 = 54, yH = 48, yM = 82, yL = 116;
+  const segs = []; let level = yL;
+  for (let i = 0; i < bits.length; i++) {
+    const b = bits[i], xa = x0 + i * bw, xb = xa + bw / 2, xc = xa + bw;
+    if (type === 'nrz') { segs.push({ x1: xa, x2: xc, y: b === '1' ? yH : yL }); }
+    else if (type === 'rz') { segs.push({ x1: xa, x2: xb, y: b === '1' ? yH : yL }, { x1: xb, x2: xc, y: yM }); }
+    else if (type === 'man') {
+      if (b === '1') segs.push({ x1: xa, x2: xb, y: yH }, { x1: xb, x2: xc, y: yL });
+      else segs.push({ x1: xa, x2: xb, y: yL }, { x1: xb, x2: xc, y: yH });
+    } else if (type === 'dman') {
+      if (b === '0') level = level === yH ? yL : yH;
+      segs.push({ x1: xa, x2: xb, y: level });
+      level = level === yH ? yL : yH;
+      segs.push({ x1: xb, x2: xc, y: level });
+    }
+  }
+  return { segs, bw, x0, yH, yM, yL };
+}
+function drawEncoding() {
+  const bits = $('#encBits').value.replace(/[^01]/g, '');
+  const type = $('#encType').value;
+  const svg = $('#encSvg');
+  if (!bits.length) { $('#encLog').textContent = '请输入只含 0 和 1 的比特串。'; return; }
+  if (bits.length > 40) { $('#encLog').textContent = '比特串太长了（最多 40 位），请缩短后重试。'; return; }
+  const { segs, bw, x0, yH, yM, yL } = buildSegments(bits, type);
+  const W = x0 + bits.length * bw + 30, H = 160;
+  svg.innerHTML = ''; svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', Math.min(W, 1100)); svg.setAttribute('height', H);
+  for (let i = 0; i <= bits.length; i++) {
+    svg.appendChild(svgEl('line', { x1: x0 + i * bw, y1: 28, x2: x0 + i * bw, y2: 132, stroke: 'var(--line)', 'stroke-width': 1, 'stroke-dasharray': '3 3', opacity: 0.6 }));
+  }
+  for (let i = 0; i < bits.length; i++) {
+    svg.appendChild(svgEl('text', { x: x0 + i * bw + bw / 2, y: 20, 'text-anchor': 'middle', 'font-size': 13, fill: 'var(--accent2)', 'font-family': 'var(--mono)' }, bits[i]));
+  }
+  const pts = []; let curX = null, curY = null;
+  for (const s of segs) {
+    if (curX === null) { pts.push([s.x1, s.y]); }
+    else {
+      if (Math.abs(s.x1 - curX) > 0.01) pts.push([s.x1, curY]);
+      if (Math.abs(curY - s.y) > 0.01) pts.push([s.x1, s.y]);
+    }
+    pts.push([s.x2, s.y]); curX = s.x2; curY = s.y;
+  }
+  svg.appendChild(svgEl('polyline', { points: pts.map(p => p.join(',')).join(' '), fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2.6, 'stroke-linejoin': 'round' }));
+  if (type === 'nrz') {
+    svg.appendChild(svgEl('text', { x: 22, y: yH + 5, 'font-size': 12, fill: 'var(--muted)' }, '高'));
+    svg.appendChild(svgEl('text', { x: 22, y: yL + 5, 'font-size': 12, fill: 'var(--muted)' }, '低'));
+  } else if (type === 'rz') {
+    svg.appendChild(svgEl('text', { x: 22, y: yH + 5, 'font-size': 12, fill: 'var(--muted)' }, '正'));
+    svg.appendChild(svgEl('text', { x: 26, y: yM + 5, 'font-size': 12, fill: 'var(--muted)' }, '零'));
+    svg.appendChild(svgEl('text', { x: 22, y: yL + 5, 'font-size': 12, fill: 'var(--muted)' }, '负'));
+  } else {
+    svg.appendChild(svgEl('text', { x: 22, y: yH + 5, 'font-size': 12, fill: 'var(--muted)' }, '高'));
+    svg.appendChild(svgEl('text', { x: 22, y: yL + 5, 'font-size': 12, fill: 'var(--muted)' }, '低'));
+  }
+  const notes = {
+    nrz: 'NRZ（不归零）：本图约定高电平=1、低电平=0，整个码元期间电平不变。长时间没有跳变，接收方无法从信号中直接提取时钟，需要额外时钟线或扰码。',
+    rz: 'RZ（归零）：1 的前半码元为高电平、后半码元回到零；0 的前半为低电平、后半回到零。每个码元中间回零，便于同步，但占用更多带宽。',
+    man: '曼彻斯特：位中间必有跳变（自带时钟）。本图约定 1 = 高→低，0 = 低→高。每个比特用两个信号电平表示，所以波特率是比特率的 2 倍，编码效率 50%。',
+    dman: '差分曼彻斯特：位中间必有跳变（时钟）；位开始处有跳变表示 0、无跳变表示 1（本图约定）。它靠跳变的有无表示数据，抗干扰能力比曼彻斯特更强。'
+  };
+  $('#encLog').textContent = notes[type];
+}
+$('#encGo').onclick = drawEncoding;
+$('#encType').onchange = drawEncoding;
+$('#encBits').addEventListener('change', drawEncoding);
+$('#encType').value = 'man';
+drawEncoding();
+
+/* ================= CRC ================= */
+function crcCompute(data, gen) {
+  const deg = gen.length - 1;
+  const w = (data + '0'.repeat(deg)).split('').map(Number);
+  const G = gen.split('').map(Number);
+  const steps = [];
+  for (let i = 0; i < data.length; i++) {
+    if (w[i] === 1) {
+      const before = w.slice(i, i + G.length).join('');
+      for (let k = 0; k < G.length; k++) w[i + k] ^= G[k];
+      steps.push(`第 ${i + 1} 位为 1：${before} ⊕ ${gen} = ${w.slice(i, i + G.length).join('')}`);
+    }
+  }
+  return { rem: w.slice(data.length).join(''), steps, dividend: data + '0'.repeat(deg) };
+}
+$('#crcBtn').onclick = () => {
+  const data = $('#crcData').value.replace(/[^01]/g, ''), gen = $('#crcGen').value.replace(/[^01]/g, '');
+  if (!data || !gen || gen[0] !== '1' || gen.length < 2) { $('#crcLog').textContent = '请输入二进制数据位和以 1 开头的生成多项式（至少 2 位）。'; return; }
+  const { rem, steps, dividend } = crcCompute(data, gen);
+  $('#crcOut').innerHTML = `<span class="chip">补零后被除数 <b>${dividend}</b></span><span class="chip">余数 FCS <b style="color:var(--green)">${rem}</b></span><span class="chip">发送帧 <b style="color:var(--accent2)">${data + rem}</b>（${data.length + rem.length} bit）</span>`;
+  $('#crcLog').textContent = `生成多项式 ${gen}，最高次幂 r=${gen.length - 1}，所以在数据后补 ${gen.length - 1} 个 0。\n` + (steps.length ? steps.join('\n') : '被除数没有产生异或步骤') + `\n余数 = ${rem} → 把它作为 FCS 附加，发送 ${data + rem}。接收端用 ${gen} 除收到的帧，余数为 0 就认为无差错（CRC 只能检错）。`;
+};
+$('#crcBtn').click();
+
+/* ================= CSMA/CD 最短帧长 ================= */
+$('#cdBtn').onclick = () => {
+  const R = parseFloat($('#cdR').value), tau = parseFloat($('#cdTau').value);
+  if (isNaN(R) || isNaN(tau) || R <= 0 || tau <= 0) { $('#cdLog').textContent = '请输入正数。'; return; }
+  const bits = R * tau; // Mb/s * μs = bit
+  const bytes = bits / 8;
+  $('#cdOut').innerHTML = `<span class="chip">最短帧长 = ${R} Mb/s × ${tau} μs = <b>${bits} bit</b> = <b>${bytes} B</b></span>` + (Math.abs(bytes - 64) < 1e-6 ? '<span class="chip" style="color:var(--green)">正好等于以太网标准 64 B（512 bit）</span>' : '');
+  $('#cdLog').textContent = `公式：最短帧长 = 争用期 × 带宽 = ${R}×10⁶ b/s × ${tau}×10⁻⁶ s = ${bits} bit = ${bytes} B。以太网（10 Mb/s，争用期 51.2 μs）取最短帧长 64 B（512 bit）；全双工交换式以太网不存在争用期，不使用 CSMA/CD。`;
+};
+$('#cdBtn').click();
+
+/* ================= GBN / SR 滑动窗口 ================= */
+const SW_STEPS = {
+  gbn: [
+    { sndWin: [1, 2, 3], rcvWin: [1], channel: [], recvBuf: [], delivered: [], acks: [], note: '初始：帧 1~5 待发，发送窗口 W_T=3，接收窗口 W_R=1（GBN 接收方只按序接收）。' },
+    { sndWin: [1, 2, 3], rcvWin: [1], channel: [{ f: 1, state: 'ok' }, { f: 2, state: 'ok' }, { f: 3, state: 'ok' }], recvBuf: [], delivered: [], acks: [], note: '发送方把窗口内的帧 1、2、3 连续发送出去（流水线），不等逐帧确认。' },
+    { sndWin: [2, 3, 4], rcvWin: [2], channel: [{ f: 2, state: 'lost' }, { f: 3, state: 'ok' }, { f: 4, state: 'ok' }], recvBuf: [], delivered: [1], acks: [1], note: '帧 1 正确到达，接收方交付并回 ACK1；发送方收到 ACK1 后窗口右移到 [2,3,4]，并发送帧 4。帧 2 在途中丢失（红色）。' },
+    { sndWin: [2, 3, 4], rcvWin: [2], channel: [{ f: 2, state: 'lost' }, { f: 4, state: 'ok' }], recvBuf: [], delivered: [1], acks: [1, 1], note: '帧 3 到达，但接收方期望帧 2：GBN 接收窗口只有 1，直接丢弃帧 3，并重发累计确认 ACK1（表示 1 号及以前的帧已收到，下一个期望 2）。' },
+    { sndWin: [2, 3, 4], rcvWin: [2], channel: [{ f: 2, state: 'lost' }], recvBuf: [], delivered: [1], acks: [1, 1, 1], note: '帧 4 同样失序，被丢弃，再回 ACK1。发送窗口被卡在 [2,3,4]，等待帧 2 的计时器超时。' },
+    { sndWin: [2, 3, 4], rcvWin: [2], channel: [{ f: 2, state: 'ok' }, { f: 3, state: 'ok' }, { f: 4, state: 'ok' }], recvBuf: [], delivered: [1], acks: [1, 1, 1], note: '帧 2 超时 → 发送方回退 N 帧，重传 2、3、4（即使 3、4 明明已经被接收方收到过）。' },
+    { sndWin: [5], rcvWin: [5], channel: [], recvBuf: [], delivered: [1, 2, 3, 4], acks: [1, 2, 3, 4], note: '2、3、4 依次按序到达，接收方交付并逐个回 ACK2、ACK3、ACK4；发送窗口右移到 [5]，可继续发送帧 5。' }
+  ],
+  sr: [
+    { sndWin: [1, 2, 3], rcvWin: [1, 2, 3], channel: [], recvBuf: [], delivered: [], acks: [], note: '初始：发送窗口 W_T=3，接收窗口 W_R=3（SR 允许缓存失序帧）。帧 1~5 待发。' },
+    { sndWin: [1, 2, 3], rcvWin: [1, 2, 3], channel: [{ f: 1, state: 'ok' }, { f: 2, state: 'ok' }, { f: 3, state: 'ok' }], recvBuf: [], delivered: [], acks: [], note: '发送方把窗口内的 1、2、3 连续发送出去。' },
+    { sndWin: [2, 3, 4], rcvWin: [2, 3, 4], channel: [{ f: 2, state: 'lost' }, { f: 3, state: 'ok' }, { f: 4, state: 'ok' }], recvBuf: [], delivered: [1], acks: [1], note: '帧 1 到达并交付，接收窗口滑到 [2,3,4]；发送方收到 ACK1，发送窗口滑到 [2,3,4] 并发送帧 4。帧 2 在途中丢失。' },
+    { sndWin: [2, 3, 4], rcvWin: [2, 3, 4], channel: [{ f: 2, state: 'lost' }, { f: 4, state: 'ok' }], recvBuf: [3], delivered: [1], acks: [1, 3], note: '帧 3 到达但失序：SR 不丢弃，先缓存起来，并单独回 ACK3；接收窗口仍是 [2,3,4]，等待帧 2。' },
+    { sndWin: [2, 3, 4], rcvWin: [2, 3, 4], channel: [{ f: 2, state: 'lost' }], recvBuf: [3, 4], delivered: [1], acks: [1, 3, 4], note: '帧 4 到达也失序，缓存并回 ACK4。接收缓存 [3,4] 等待帧 2；发送方只关心未确认的帧。' },
+    { sndWin: [2, 3, 4], rcvWin: [2, 3, 4], channel: [{ f: 2, state: 'ok' }], recvBuf: [3, 4], delivered: [1], acks: [1, 3, 4], note: '帧 2 计时器超时：SR 只重传丢失的帧 2，不会重传已经收到的 3、4。' },
+    { sndWin: [2, 3, 4], rcvWin: [5, 6, 7], channel: [], recvBuf: [], delivered: [1, 2, 3, 4], acks: [1, 2, 3, 4], note: '帧 2 到达，与缓存的 3、4 拼成连续序列，一次性按序交付 2、3、4；接收窗口滑到 [5,6,7]。' },
+    { sndWin: [5, 6, 7], rcvWin: [5, 6, 7], channel: [], recvBuf: [], delivered: [1, 2, 3, 4], acks: [1, 2, 3, 4], note: '发送方收到 2、3、4 的确认，发送窗口滑到 [5,6,7]，可以继续发送。SR 的代价是接收方要缓存失序帧、需要更复杂的窗口管理。' }
+  ]
+};
+function renderSw(step) {
+  const frames = [1, 2, 3, 4, 5];
+  $('#swSnd').innerHTML = frames.map(f => `<div class="cell ${step.sndWin.includes(f) ? 'hl' : (step.delivered.includes(f) ? 'good' : '')}">${f}</div>`).join('');
+  $('#swRcvWin').innerHTML = frames.map(f => `<div class="cell ${step.rcvWin.includes(f) ? 'hl' : ''}">${f}</div>`).join('');
+  $('#swChan').innerHTML = step.channel.length ? step.channel.map(c => `<div class="cell ${c.state === 'lost' ? 'bad' : 'filled'}">帧${c.f}${c.state === 'lost' ? ' ✗' : ''}</div>`).join('') : '<span class="small">（空）</span>';
+  $('#swBuf').innerHTML = step.recvBuf.length ? step.recvBuf.map(f => `<div class="cell filled">${f}</div>`).join('') : '<span class="small">（空）</span>';
+  $('#swDeliv').innerHTML = step.delivered.length ? step.delivered.map(f => `<div class="cell good">${f}</div>`).join('') : '<span class="small">（空）</span>';
+  $('#swAcks').textContent = step.acks.length ? step.acks.join(', ') : '—';
+  $('#swLog').textContent = step.note;
+}
+const swStepper = Stepper('sw', 950);
+function setSw() { swStepper.set(SW_STEPS[$('#swProto').value], renderSw); }
+$('#swProto').onchange = setSw;
+setSw();
+
+/* ================= 交换机自学习 ================= */
+const SWI_STEPS = [
+  { table: {}, src: null, dst: null, frame: null, note: '初始：交换机 MAC 表为空。4 台主机 A、B、C、D 分别接端口 1、2、3、4。' },
+  { table: { A: 1 }, src: 'A', dst: 'B', frame: 'A → B', note: 'A 向 B 发送帧：交换机从端口 1 收到帧，先学习源地址 A→端口1；查目的 B 不在表中 → 向除端口 1 外的所有端口（2、3、4）泛洪。' },
+  { table: { A: 1, B: 2 }, src: 'B', dst: 'A', frame: 'B → A', note: 'B 向 A 发送帧：从端口 2 收到，学习 B→端口2；目的 A 已在表中（端口 1）→ 只从端口 1 转发，不泛洪。' },
+  { table: { A: 1, B: 2, C: 3 }, src: 'C', dst: 'A', frame: 'C → A', note: 'C 向 A 发送帧：学习 C→端口3；目的 A 已知（端口 1）→ 只从端口 1 转发。' },
+  { table: { A: 1, B: 2, C: 3, D: 4 }, src: 'D', dst: 'B', frame: 'D → B', note: 'D 向 B 发送帧：学习 D→端口4；目的 B 已知（端口 2）→ 只从端口 2 转发。' },
+  { table: { A: 1, B: 2, C: 3, D: 4 }, src: 'A', dst: 'D', frame: 'A → D', note: 'A 向 D 发送帧：再次从端口 1 收到 A 的帧，刷新/确认 A→端口1；目的 D 已知（端口 4）→ 只从端口 4 转发。MAC 表项有老化时间，老表项会被删除。' }
+];
+function renderSwi(step) {
+  const hosts = [['A', 1], ['B', 2], ['C', 3], ['D', 4]];
+  $('#swiHosts').innerHTML = hosts.map(([h, p]) => `<div class="cell ${step.src === h ? 'hl' : (step.dst === h ? 'good' : '')}"><span class="idx">端口${p}</span>${h}</div>`).join('');
+  const entries = Object.entries(step.table).sort((a, b) => a[1] - b[1]);
+  let h = '<thead><tr><th>MAC 地址（主机）</th><th>端口</th></tr></thead><tbody>';
+  if (!entries.length) h += '<tr><td colspan="2" style="color:var(--muted)">（空）</td></tr>';
+  else entries.forEach(([m, p]) => h += `<tr><td class="mono">${m}</td><td>${p}</td></tr>`);
+  h += '</tbody>';
+  $('#swiTable').innerHTML = h;
+  $('#swiFrame').textContent = step.frame || '—';
+  $('#swiLog').textContent = step.note;
+}
+const swiStepper = Stepper('swi', 1100);
+swiStepper.set(SWI_STEPS, renderSwi);
+</script>
+</body>
+</html>

@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>计网体系结构与思维导图 | 408 Notes</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="cn-overview">
+<header id="topbar"></header>
+<div class="container">
+  <div class="page-head">
+    <div class="crumb">计算机网络 / 第 1 章 体系结构</div>
+    <h1>计算机网络体系结构与思维导图</h1>
+    <p>先看章节思维导图：OSI 七层、TCP/IP 四层与五层教学模型；分层对比、封装解封装、性能指标计算与各层设备。</p>
+  </div>
+  <div class="with-toc">
+    <aside class="toc">
+      <b>本页目录</b>
+      <a href="#map">1. 思维导图</a>
+      <a href="#layers">2. OSI / TCP-IP / 五层</a>
+      <a href="#encap">3. 封装与解封装</a>
+      <a href="#perf">4. 性能指标计算</a>
+      <a href="#devices">5. 设备、协议、地址</a>
+      <a href="#exam">6. 真题风格与自测</a>
+    </aside>
+    <div class="content">
+      <section id="map">
+        <h2>1. 计网思维导图（点击节点看考点说明）</h2>
+        <div class="card">
+          <p class="small">点任意节点：本节点会折叠/展开（有子节点时），下方显示它的考点提示与详解入口。根节点是整门课，一级是章节，二级是核心考点。</p>
+          <div class="mindmap" id="mindmap"></div>
+          <div class="mmap-detail" id="mmapDetail"></div>
+        </div>
+      </section>
+
+      <section id="layers">
+        <h2>2. OSI 七层、TCP/IP 四层与五层教学模型</h2>
+        <div class="card">
+          <div class="table-wrap"><table>
+            <thead><tr><th>五层（教学）</th><th>OSI 七层</th><th>TCP/IP 四层</th><th>数据单元</th><th>核心功能</th><th>典型协议</th><th>典型设备</th></tr></thead>
+            <tbody>
+              <tr><td>应用层</td><td>应用层 / 表示层 / 会话层</td><td>应用层</td><td>报文</td><td>为应用进程提供网络服务；表示层做加密压缩转换，会话层管理会话</td><td>HTTP, DNS, SMTP, FTP, POP3, DHCP, Telnet, SNMP</td><td>网关（应用层）</td></tr>
+              <tr><td>传输层</td><td>传输层</td><td>传输层</td><td>报文段（TCP）/ 用户数据报（UDP）</td><td><strong>端到端</strong>（进程间）通信、复用与分用、可靠传输/流量控制/拥塞控制</td><td>TCP, UDP</td><td>—（端系统内）</td></tr>
+              <tr><td>网络层</td><td>网络层</td><td>网际层</td><td>分组 / 数据报</td><td><strong>主机到主机</strong>（跨网络）路由选择、转发、拥塞控制（尽力而为）</td><td>IP, ICMP, ARP, RIP, OSPF, BGP, IGMP</td><td>路由器、三层交换机</td></tr>
+              <tr><td>数据链路层</td><td>数据链路层</td><td>网络接口层</td><td>帧</td><td><strong>相邻结点</strong>（点对点）通信、封装成帧、差错检测、流量控制、介质访问控制</td><td>以太网 802.3、PPP、HDLC、802.11、CSMA/CD</td><td>网桥、交换机、网卡</td></tr>
+              <tr><td>物理层</td><td>物理层</td><td>网络接口层</td><td>比特</td><td>在传输介质上传输比特，定义机械/电气/功能/过程特性；编码与调制</td><td>（无协议，如 RJ45、光纤、曼彻斯特编码）</td><td>中继器、集线器、调制解调器</td></tr>
+            </tbody>
+          </table></div>
+          <div class="note blue"><b>记忆</b>：OSI 七层自下而上：物、数、网、传、会、表、应。TCP/IP 只有四层，把 OSI 的物理层+数据链路层合并为网络接口层，把会话层/表示层合并到应用层。408 教学用五层：物理层、数据链路层、网络层、传输层、应用层。</div>
+          <div class="grid2">
+            <div class="proto-card"><h4>协议、服务、接口</h4>
+              <ul class="small">
+                <li><b>协议</b>：对等层之间交换数据时必须遵守的规则（语法、语义、同步），是“水平”的。</li>
+                <li><b>服务</b>：下层向上层提供的功能，是“垂直”的；上层通过接口（服务访问点 SAP）使用下层服务。</li>
+                <li>协议是服务的基础；一个上层协议可以使用多个下层服务；服务有面向连接/无连接、可靠/不可靠之分，协议实现细节对上层透明。</li>
+              </ul>
+            </div>
+            <div class="proto-card"><h4>点对点 vs 端到端</h4>
+              <ul class="small">
+                <li>数据链路层负责<b>相邻结点</b>之间（每一段链路）的可靠/不可靠传输，逐跳进行（点对点）。</li>
+                <li>传输层负责<b>端系统进程之间</b>（源主机到目的主机）的通信，中间网络不需要知道传输层细节（端到端）。</li>
+                <li>网络层是主机到主机（可能经过多个网络），只提供“尽力而为”的服务。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="encap">
+        <h2>3. 封装与解封装</h2>
+        <div class="card">
+          <p>发送方：数据从应用层往下走，每经过一层就在数据前面加上本层首部（数据链路层还会在末尾加帧尾 FCS），这叫<strong>封装</strong>。接收方自下而上，每层剥掉本层首部（和帧尾），交给上层，这叫<strong>解封装</strong>。每一层只“看得懂”对等层加的首部（在对等层之间逻辑上交换协议数据单元）。</p>
+          <div class="lab">
+            <div class="lab-head">交互：逐层封装 <span class="tag">每下一步加一层首部</span></div>
+            <div class="controls">
+              <button class="btn primary" id="encNext">下一步封装 ▼</button>
+              <button class="btn ghost" id="encReset">重置</button>
+              <span class="chip" id="encInfo">步骤 1 / 5</span>
+            </div>
+            <div id="encStack" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;min-height:54px"></div>
+            <div class="log" id="encLog">从应用层数据开始，逐层封装。你可以对照上面表格记住每层首部里放什么。</div>
+          </div>
+          <div class="note">注意：数据链路层加的是“帧头 + 帧尾 FCS”，帧尾用于 CRC 差错检测；物理层不加首部，把帧变成比特流发送。路由器转发时只解封装到网络层（剥掉帧头帧尾），重新封装成新的帧；交换机只看到数据链路层帧，不看 IP。</div>
+        </div>
+      </section>
+
+      <section id="perf">
+        <h2>4. 性能指标与计算</h2>
+        <div class="card">
+          <div class="table-wrap"><table>
+            <thead><tr><th>指标</th><th>定义 / 公式</th><th>易错点</th></tr></thead>
+            <tbody>
+              <tr><td>速率（数据率/带宽）</td><td>每秒传输的比特数，单位 b/s、kb/s、Mb/s、Gb/s</td><td>计网中“带宽”常指最高数据率，不是频率宽度；1 Mb/s = 10⁶ b/s（不是 2²⁰）</td></tr>
+              <tr><td>发送时延（传输时延）</td><td>= 数据帧长度(bit) / 发送速率(b/s)</td><td>与链路距离无关！只与数据量和发送速率有关</td></tr>
+              <tr><td>传播时延</td><td>= 信道长度(m) / 电磁波传播速率(m/s)，铜线约 2×10⁸ m/s，光纤约 2×10⁸ m/s</td><td>与数据量大小无关！只与距离和介质有关</td></tr>
+              <tr><td>处理时延 / 排队时延</td><td>结点处理、缓存排队产生</td><td>题目若不提一般忽略；网络繁忙时排队时延可能很大</td></tr>
+              <tr><td>总时延</td><td>发送 + 传播 + 处理 + 排队</td><td>存储转发网络中，每个结点都要经历发送和传播时延</td></tr>
+              <tr><td>时延带宽积</td><td>= 传播时延 × 带宽（bit）</td><td>表示“链路中充满了多少比特”，又称以比特为单位的链路长度</td></tr>
+              <tr><td>往返时延 RTT</td><td>从发送方发出数据到收到接收方确认所经历的时间</td><td>RTT 包含往返传播时延、处理时延等，不等于 2×发送时延</td></tr>
+              <tr><td>吞吐量</td><td>单位时间内通过某个网络（或接口）的实际数据量</td><td>受带宽、网络负载等限制；吞吐量 ≤ 带宽</td></tr>
+              <tr><td>信道利用率</td><td>= 有数据通过的时间 / 总时间</td><td>不是越高越好，利用率过高时延会急剧增加</td></tr>
+            </tbody>
+          </table></div>
+
+          <div class="lab">
+            <div class="lab-head">交互：发送时延 vs 传播时延计算器 <span class="tag">单位换算注意</span></div>
+            <div class="controls">
+              <label>数据量 <input type="number" id="perfL" value="1" step="0.1" style="width:80px"> MB</label>
+              <label>带宽 <input type="number" id="perfR" value="100" style="width:90px"> Mb/s</label>
+              <label>距离 <input type="number" id="perfD" value="100" style="width:90px"> km</label>
+              <label>传播速率 <input type="number" id="perfV" value="200000000" style="width:120px"> m/s</label>
+              <button class="btn primary" id="perfBtn">计算</button>
+            </div>
+            <div class="readout" id="perfOut"><span class="chip">点“计算”</span></div>
+            <div class="log" id="perfLog">1 MB = 10⁶ B = 8×10⁶ bit；带宽 100 Mb/s = 10⁸ b/s。发送时延 = 比特数/带宽；传播时延 = 距离/传播速率。</div>
+          </div>
+          <details class="fold"><summary>真题风格例题：发送时延还是传播时延？</summary><div class="fold-body">
+            <p><b>题</b>：主机 A 通过 100 Mb/s 的链路向主机 B 发送一个 1 MB 的文件，链路长 100 km，信号传播速度 2×10⁸ m/s，忽略处理与排队时延，求总时延。</p>
+            <p><b>解</b>：发送时延 = (1×10⁶×8 bit)/(100×10⁶ b/s) = 0.08 s = 80 ms；传播时延 = 100×10³ m / (2×10⁸ m/s) = 5×10⁻⁴ s = 0.5 ms；总时延 ≈ 80.5 ms。可以看到发送时延远大于传播时延——如果数据量换成 50 B，则发送时延 4 μs、传播时延 0.5 ms，此时传播时延占主导。所以不能一概而论！</p>
+          </div></details>
+        </div>
+      </section>
+
+      <section id="devices">
+        <h2>5. 各层设备、地址与冲突域/广播域</h2>
+        <div class="card">
+          <div class="table-wrap"><table>
+            <thead><tr><th>设备</th><th>工作层次</th><th>作用</th><th>隔离冲突域</th><th>隔离广播域</th></tr></thead>
+            <tbody>
+              <tr><td>中继器 / 集线器</td><td>物理层</td><td>放大/整形/转发电信号，集线器是多口中继器</td><td>否</td><td>否</td></tr>
+              <tr><td>网桥 / 二层交换机</td><td>数据链路层</td><td>按 MAC 地址转发帧；交换机自学习 MAC 表；每个端口一个冲突域</td><td>是</td><td>否（默认）</td></tr>
+              <tr><td>路由器</td><td>网络层</td><td>按 IP 地址和路由表转发分组，连接不同网络</td><td>是（每端口）</td><td>是（每端口）</td></tr>
+              <tr><td>三层交换机</td><td>网络层（含二层功能）</td><td>兼有交换和路由功能，通常用于局域网高速转发</td><td>是</td><td>可划分 VLAN + 路由后隔离</td></tr>
+              <tr><td>网关</td><td>传输层及以上</td><td>协议转换（不同体系结构互联），如应用层网关</td><td>视设备</td><td>视设备</td></tr>
+            </tbody>
+          </table></div>
+          <div class="note">集线器所有端口同属一个冲突域、一个广播域；交换机每个端口是独立冲突域，但默认所有端口同一广播域（可用 VLAN 划分）；路由器每个接口是独立冲突域和广播域。注意“隔离”是指能阻断该域的广播/冲突传播。</div>
+          <div class="grid2">
+            <div class="proto-card"><h4>三种地址</h4>
+              <ul class="small">
+                <li><b>物理地址 / MAC 地址</b>：48 位（6 字节），网卡出厂烧录，全球唯一（实际唯一性由厂商保证）；用于数据链路层，局域网内寻址。</li>
+                <li><b>IP 地址</b>：32 位 IPv4（逻辑地址），网络层使用，标识主机所在网络与主机号；可随网络变化。</li>
+                <li><b>端口号</b>：16 位，传输层使用，标识主机中的进程（应用层协议）；如 HTTP 80、DNS 53。</li>
+              </ul>
+            </div>
+            <div class="proto-card"><h4>封装时各层首部</h4>
+              <ul class="small">
+                <li>应用层：用户数据（如 HTTP 报文）</li>
+                <li>传输层：TCP/UDP 首部（含源/目的端口、序号等）</li>
+                <li>网络层：IP 首部（源/目的 IP、TTL、协议等）</li>
+                <li>数据链路层：帧头（源/目的 MAC、类型）+ 帧尾（FCS）</li>
+                <li>物理层：比特流</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="exam">
+        <h2>6. 真题风格与自测</h2>
+        <div class="card">
+          <details class="fold"><summary>例 1：分层与协议归属</summary><div class="fold-body">
+            <p>下列协议分别属于哪一层？① HTTP ② TCP ③ IP ④ ARP ⑤ CSMA/CD ⑥ DNS ⑦ ICMP ⑧ UDP ⑨ 以太网帧 ⑩ RARP</p>
+            <p><b>答</b>：① HTTP 应用层；② TCP 传输层；③ IP 网络层；④ ARP 网络层（虽然直接在链路层帧中广播，但归网络层/五层模型中为网络层，帮助 IP 找 MAC）；⑤ CSMA/CD 数据链路层（介质访问控制）；⑥ DNS 应用层（UDP/TCP 53）；⑦ ICMP 网络层（封装在 IP 中）；⑧ UDP 传输层；⑨ 帧 数据链路层；⑩ RARP 网络层（已很少使用）。</p>
+          </div></details>
+          <details class="fold"><summary>例 2：设备与广播域</summary><div class="fold-body">
+            <p>一个局域网中，一台交换机连接 4 台 PC，交换机再通过 1 个端口连接 1 台路由器，路由器另一个端口连接另一台交换机（带 3 台 PC）。问冲突域和广播域各有几个？</p>
+            <p><b>答</b>：冲突域：左边交换机 4 个端口 + 交换机到路由器的端口，每个端口一个冲突域，共 5 个；右边交换机 3 个 PC 端口 + 路由器端口 4 个，共 9 个。广播域：交换机的所有端口在同一广播域，路由器两侧不同广播域，所以共 2 个。若使用 VLAN 则需另行划分。</p>
+          </div></details>
+          <div class="quiz" data-answer="B">
+            <div class="q">1. 在 OSI 参考模型中，负责端到端（进程到进程）通信的是？</div>
+            <div class="opts"><button class="opt" data-k="A">A. 网络层</button><button class="opt" data-k="B">B. 传输层</button><button class="opt" data-k="C">C. 数据链路层</button><button class="opt" data-k="D">D. 会话层</button></div>
+            <div class="explain">传输层实现进程到进程（端到端）通信；网络层是主机到主机；数据链路层是相邻结点（点对点）。</div>
+          </div>
+          <div class="quiz" data-answer="A">
+            <div class="q">2. 下列设备中，能够隔离广播域的是？</div>
+            <div class="opts"><button class="opt" data-k="A">A. 路由器</button><button class="opt" data-k="B">B. 交换机</button><button class="opt" data-k="C">C. 集线器</button><button class="opt" data-k="D">D. 中继器</button></div>
+            <div class="explain">路由器工作在网络层，每个接口是不同的广播域和冲突域；交换机隔离冲突域但不隔离广播域（默认）；集线器/中继器都不隔离。</div>
+          </div>
+          <div class="quiz" data-answer="C">
+            <div class="q">3. 数据链路层在封装时添加的内容是？</div>
+            <div class="opts"><button class="opt" data-k="A">A. 只有帧头</button><button class="opt" data-k="B">B. 只有帧尾 FCS</button><button class="opt" data-k="C">C. 帧头和帧尾 FCS</button><button class="opt" data-k="D">D. 源/目的 IP 地址</button></div>
+            <div class="explain">数据链路层加帧头（含 MAC 地址、类型等）和帧尾 FCS（CRC 校验），源/目的 IP 是网络层加的。</div>
+          </div>
+          <div class="quiz" data-answer="D">
+            <div class="q">4. 时延带宽积的单位是？</div>
+            <div class="opts"><button class="opt" data-k="A">A. 秒</button><button class="opt" data-k="B">B. b/s</button><button class="opt" data-k="C">C. 字节</button><button class="opt" data-k="D">D. 比特</button></div>
+            <div class="explain">时延带宽积 = 传播时延 × 带宽 = s × b/s = bit，表示链路上可容纳的比特数。</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<footer id="sitefoot"></footer>
+<script src="assets/common.js"></script>
+<script>
+const { $, $$ } = Site;
+
+/* ============ 思维导图 ============ */
+const MMAP = {
+  t: '408 计算机网络',
+  d: '计网 25 分：选择题约 8 题，综合应用题偶尔出现。先按五层模型建立框架，再记每一层的协议、设备、数据单元与核心机制。',
+  c: [
+    { t: '体系结构', href: 'cn-overview.html#layers', d: 'OSI 7 层、TCP/IP 4 层与五层教学模型；协议、服务、接口；点对点与端到端；封装与解封装；性能指标（发送时延、传播时延、时延带宽积、RTT、吞吐量、利用率）。设备与冲突域/广播域。', c: [
+      { t: 'OSI 七层', d: '物、数、网、传、会、表、应；每层的功能、协议、数据单元。' },
+      { t: 'TCP/IP 四层', d: '网络接口层、网际层、传输层、应用层。OSI 的物理层+数据链路层合并为网络接口层，会话层/表示层并入应用层。' },
+      { t: '五层模型', d: '物理层、数据链路层、网络层、传输层、应用层，408 教学采用。' },
+      { t: '性能指标', d: '发送时延 = 数据长度/发送速率；传播时延 = 距离/传播速率；时延带宽积 = 传播时延 × 带宽；RTT；吞吐量；信道利用率。' },
+      { t: '设备与地址', d: '中继器/集线器（物理层）、网桥/交换机（链路层）、路由器（网络层）、网关（高层）；MAC/IP/端口三种地址。' }
+    ]},
+    { t: '物理层', href: 'cn-link.html#physical', d: '在传输介质上传输比特。编码与调制、奈氏准则、香农公式、传输介质、信道复用、交换技术。', c: [
+      { t: '通信基础', d: '码元、波特率、比特率；基带/宽带；单工/半双工/全双工；波特率 = 码元/秒，比特率 = 波特率 × log₂V。' },
+      { t: '奈氏准则', d: '理想低通信道最大数据传输率 = 2W·log₂V（b/s）；W 为带宽（Hz），V 为码元种类数。' },
+      { t: '香农公式', d: 'C = W·log₂(1 + S/N)（b/s）；信噪比用 dB 表示时 dB = 10·log₁₀(S/N)。' },
+      { t: '编码方式', d: 'NRZ、RZ、曼彻斯特、差分曼彻斯特、4B/5B 等；曼彻斯特和差分曼彻斯特自带时钟、可自同步。' },
+      { t: '传输介质', d: '双绞线、同轴电缆、光纤（多模/单模）、无线（无线电、微波、红外）。' },
+      { t: '信道复用', d: 'FDM、TDM、WDM、CDMA（码片序列正交）；统计时分复用 STDM。' },
+      { t: '交换技术', d: '电路交换（建立连接、独占）、报文交换（存储转发）、分组交换（分组、流水线）；数据报与虚电路。' }
+    ]},
+    { t: '数据链路层', href: 'cn-link.html#datalink', d: '相邻结点之间、以帧为单位可靠/不可靠传输。封装成帧、透明传输、差错检测、流量控制、介质访问控制、局域网。', c: [
+      { t: '封装成帧', d: '字符计数法、字符填充、零比特填充（HDLC）、违规编码法；帧头 + 数据 + 帧尾 FCS。' },
+      { t: '差错检测', d: '奇偶校验（只能检测奇数位错）、CRC（检错，模 2 除法，不纠错）、海明码（可纠 1 位错，海明距离）。' },
+      { t: '流量控制', d: '停止等待、后退 N 帧（GBN）、选择重传（SR）；发送/接收窗口、序号范围、信道利用率。' },
+      { t: '介质访问控制', d: '静态划分（FDMA/TDMA/CDMA）、随机访问（ALOHA/CSMA/CD/CSMA/CA）、轮询（令牌）。' },
+      { t: 'CSMA/CD', d: '以太网使用：先听后发、边发边听、冲突停发、随机重发；争用期 2τ，最短帧长 = 2τ × 带宽。' },
+      { t: 'CSMA/CA', d: '802.11 无线：不能可靠检测冲突，采用避免冲突（随机退避、RTS/CTS、ACK）；解决隐蔽站问题。' },
+      { t: '以太网', d: '802.3：MAC 帧格式、48 位 MAC 地址、MTU 1500B、最小帧 64B、最大帧 1518B；最小间隔 9.6μs。' },
+      { t: '交换机与 VLAN', d: '交换机自学习、转发/过滤/泛洪、老化；隔离冲突域；VLAN 划分广播域（802.1Q 4 字节标签）。' },
+      { t: 'PPP 与 HDLC', d: 'PPP 面向字节、不可靠、无序号/流量控制、字节填充、PAP/CHAP；HDLC 面向比特、零比特填充、可靠传输。' },
+      { t: '802.11 无线局域网', d: 'CSMA/CA、SIFS/DIFS、RTS/CTS、AP、BSS/SSID、ACK；不完全可靠检测冲突。' }
+    ]},
+    { t: '网络层', href: 'cn-network.html', d: '主机到主机的分组传递：IP 地址与数据报、路由选择与转发、ARP、ICMP、DHCP、NAT、组播、IPv6、移动 IP。', c: [
+      { t: 'IPv4', d: '首部 20B 固定 + 可选字段；版本、首部长度、总长度、标识、标志 DF/MF、片偏移、TTL、协议、校验和、源/目的 IP；分片与重组。' },
+      { t: '地址与子网', d: 'A/B/C/D/E 类、私有地址、环回地址、受限广播；子网掩码、CIDR、VLSM、路由聚合、最长前缀匹配。' },
+      { t: 'ARP', d: 'IP → MAC；同一网络：广播请求、单播应答；跨网络：解析默认网关的 MAC；ARP 告诉/高速缓存。' },
+      { t: 'ICMP', d: '差错报告报文（终点不可达、时间超过、参数问题、改变路由/重定向等）与询问报文（回送请求/应答、时间戳）；ping、traceroute。' },
+      { t: '路由协议', d: 'RIP（距离向量，UDP 520，15 跳限制）、OSPF（链路状态，直接封装在 IP 中，协议号 89，Dijkstra）、BGP（路径向量，TCP 179，AS 间策略）。' },
+      { t: 'DHCP', d: 'UDP 67/68；Discover、Offer、Request、ACK 四步；广播；租期；作用：自动配置 IP/掩码/网关/DNS。' },
+      { t: 'NAT', d: '私有地址 → 公网地址转换（NAPT 端口复用）；私有网络主机不能直接被外网主动访问；转换表。' },
+      { t: '组播', d: 'D 类地址 224.0.0.0~239.255.255.255；IGMP（成员管理）；组播路由协议（DVMRP、PIM 等）。' },
+      { t: 'IPv6', d: '128 位地址，40B 固定首部，8 个字段；无首部校验和，路由器不分片（仅源可分片），用扩展首部；过渡技术（双栈、隧道）。' },
+      { t: '移动 IP', d: '归属代理、外地代理、转交地址（COA）、隧道转发；移动结点通信过程。' },
+      { t: '路由器', d: '结构：输入端口、交换结构、输出端口、路由处理器；转发表查找、排队、TTL 减 1、校验和重算。' }
+    ]},
+    { t: '传输层', href: 'cn-transport.html', d: '进程到进程的端到端通信：UDP 与 TCP、复用分用、端口、可靠传输、流量控制、拥塞控制。', c: [
+      { t: 'UDP', d: '无连接、不可靠、面向报文；首部 8B（源端口、目的端口、长度、校验和）；无拥塞控制；支持多播/广播；开销小、时延小。' },
+      { t: 'TCP', d: '面向连接、可靠、面向字节流、全双工；首部 20B 起；序号、确认号、标志位（SYN/ACK/FIN/RST/PSH/URG）、窗口、校验和、MSS 选项。' },
+      { t: '三次握手', d: 'SYN → SYN+ACK → ACK；交换初始序号、确认双方收发能力；SYN 消耗一个序号。' },
+      { t: '四次挥手', d: 'FIN → ACK → FIN → ACK；半关闭；TIME-WAIT 等待 2MSL；FIN 消耗一个序号。' },
+      { t: '可靠传输', d: '序号 + 确认 + 超时重传 + 校验和；累积确认；快速重传（收到 3 个重复 ACK 立即重传丢失段）；SACK 选项。' },
+      { t: '流量控制', d: '接收方根据缓存大小通告 rwnd；发送窗口 = min(rwnd, cwnd)；零窗口探测；窗口扩大选项。' },
+      { t: '拥塞控制', d: '慢开始（cwnd 指数增长）、拥塞避免（线性增长）、快重传、快恢复；超时：ssthresh=cwnd/2, cwnd=1；3 重复 ACK：ssthresh=cwnd/2, cwnd=ssthresh+3。' },
+      { t: '端口与复用', d: '端口号 16 位；复用（发送方多个进程共用传输层）、分用（接收方按端口交给进程）；熟知端口 0~1023。' }
+    ]},
+    { t: '应用层', href: 'cn-app.html', d: '网络应用协议：DNS、HTTP/HTTPS、FTP、电子邮件、DHCP、Telnet/SSH、SNMP 等；协议与端口要能一一对应。', c: [
+      { t: 'DNS', d: '域名层次结构；根/顶级/权限/本地域名服务器；递归查询与迭代查询；UDP 53（区域传送用 TCP 53）；缓存；A/AAAA/CNAME/MX/NS 记录。' },
+      { t: 'HTTP 与 HTTPS', d: '无状态、请求/响应；方法 GET/POST/HEAD/PUT/DELETE；状态码；持久连接（HTTP/1.1）；Cookie；HTTPS = HTTP over TLS，TCP 443。' },
+      { t: 'FTP', d: '控制连接 TCP 21、数据连接 TCP 20（主动）/随机（被动）；双连接；文件传输 ASCII/二进制；匿名 FTP。' },
+      { t: '电子邮件', d: 'SMTP（25，推送）发送；POP3（110，下载）或 IMAP（143，服务器管理）接收；MIME 扩展；邮件服务器之间用 SMTP。' },
+      { t: 'DHCP', d: 'UDP 67（服务器）/68（客户端）；四步 Discover/Offer/Request/ACK；用于主机自动获取 IP 配置。' },
+      { t: '远程登录与网管', d: 'Telnet 23（明文）、SSH 22（加密）；SNMP 161/162（UDP）；NTP 123；TFTP 69。' },
+      { t: 'P2P 与 CDN', d: 'P2P 对等模式、集中式/分布式索引；CDN 内容分发网络，就近服务，减少主干流量和访问时延。' }
+    ]}
+  ]
+};
+Site.buildMindmap($('#mindmap'), MMAP, $('#mmapDetail'));
+
+/* ============ 封装动画 ============ */
+const ENCAP = [
+  { layer: '应用层（数据）', blocks: ['应用数据 DATA'], note: '应用层产生数据（例如 HTTP 请求报文），此时还没有传输层/网络层/链路层的首部。' },
+  { layer: '传输层（报文段）', blocks: ['TCP 首部', '应用数据 DATA'], note: '加传输层首部（TCP/UDP），包含源端口、目的端口、序号/确认号等 → 形成报文段/用户数据报。' },
+  { layer: '网络层（分组/数据报）', blocks: ['IP 首部', 'TCP 首部', '应用数据 DATA'], note: '加 IP 首部，包含源 IP、目的 IP、TTL、协议号等 → 形成分组（IP 数据报）。' },
+  { layer: '数据链路层（帧）', blocks: ['帧头 MAC', 'IP 首部', 'TCP 首部', '应用数据 DATA', '帧尾 FCS'], note: '加帧头（源/目的 MAC、类型等）和帧尾 FCS（CRC 校验）→ 形成帧。点对点链路上每经过一段链路都会重新封装帧。' },
+  { layer: '物理层（比特流）', blocks: ['0 1 0 1 1 0 1 0 0 1 1 0 1 …'], note: '物理层把帧当作比特流，按编码规则发送到传输介质上；接收方从物理层开始反向解封装。' }
+];
+let encIdx = 0;
+function renderEnc() {
+  const st = ENCAP[encIdx];
+  $('#encStack').innerHTML = st.blocks.map((b, i) => {
+    const isHdr = /首部|帧头|帧尾/.test(b);
+    return `<div class="cell ${isHdr ? 'hl' : 'filled'}" style="font-family:var(--mono);padding:10px 14px">${b}</div>${i < st.blocks.length - 1 ? '<span class="arrow" style="color:var(--muted)">+</span>' : ''}`;
+  }).join('');
+  $('#encInfo').textContent = `步骤 ${encIdx + 1} / ${ENCAP.length}`;
+  $('#encLog').textContent = `【${st.layer}】${st.note}`;
+}
+$('#encNext').onclick = () => { encIdx = (encIdx + 1) % ENCAP.length; renderEnc(); };
+$('#encReset').onclick = () => { encIdx = 0; renderEnc(); };
+renderEnc();
+
+/* ============ 时延计算器 ============ */
+$('#perfBtn').onclick = () => {
+  const L = parseFloat($('#perfL').value), R = parseFloat($('#perfR').value), d = parseFloat($('#perfD').value), v = parseFloat($('#perfV').value);
+  if ([L, R, d, v].some(x => isNaN(x) || x <= 0)) { $('#perfLog').textContent = '请输入正数。'; return; }
+  const bits = L * 8e6; // MB -> bit (1 MB = 10^6 B)
+  const tx = bits / (R * 1e6); // s
+  const prop = (d * 1e3) / v; // s
+  const total = tx + prop;
+  const bdp = R * 1e6 * prop; // bits
+  const fmt = s => s >= 1 ? s.toFixed(3) + ' s' : s >= 1e-3 ? (s * 1e3).toFixed(3) + ' ms' : (s * 1e6).toFixed(3) + ' μs';
+  $('#perfOut').innerHTML = `
+    <span class="chip">发送时延 <b>${fmt(tx)}</b></span>
+    <span class="chip">传播时延 <b>${fmt(prop)}</b></span>
+    <span class="chip">总时延（忽略处理/排队）<b>${fmt(total)}</b></span>
+    <span class="chip">时延带宽积 <b>${bdp.toLocaleString('en-US', { maximumFractionDigits: 2 })} bit</b></span>`;
+  $('#perfLog').textContent = `发送时延 = ${L} MB × 8×10⁶ bit/MB ÷ (${R}×10⁶ b/s) = ${fmt(tx)}；传播时延 = ${d} km × 10³ m/km ÷ ${v} m/s = ${fmt(prop)}。两者物理意义不同，不要混用公式。若数据量/带宽改变，发送时延变；若距离/介质改变，传播时延变。`;
+};
+$('#perfBtn').click();
+</script>
+</body>
+</html>

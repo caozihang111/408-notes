@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>线性表 · 栈 · 队列 · 串 | 408 Notes</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="ds-linear">
+<header id="topbar"></header>
+<div class="container">
+  <div class="page-head">
+    <div class="crumb">数据结构 / 第一~四章</div>
+    <h1>线性表 · 栈 · 队列 · 串</h1>
+    <p>408 数据结构的基础章节：顺序表与链表、栈与队列、KMP 与数组矩阵压缩。先看章首导图建立框架，再逐节展开。</p>
+  </div>
+  <section class="card chapter-map" aria-label="本章思维导图">
+    <h2>本章思维导图</h2>
+    <p class="cm-sub">点击节点查看该分支的考点提示，点击「进入本节详解」可跳到对应小节。</p>
+    <div id="chapterMap"></div>
+    <div class="mmap-detail" id="chapterMapDetail"></div>
+  </section>
+  <div class="with-toc">
+    <aside class="toc">
+      <b>本页目录</b>
+      <a href="#complexity">1. 算法与复杂度</a>
+      <a href="#list">2. 线性表</a>
+      <a href="#stack">3. 栈</a>
+      <a href="#queue">4. 队列</a>
+      <a href="#string">5. 串与 KMP</a>
+      <a href="#matrix">6. 数组·矩阵·广义表</a>
+      <a href="#exam">7. 真题风格与自测</a>
+    </aside>
+    <div class="content">
+      <!-- ============ 1. 复杂度 ============ -->
+      <section id="complexity">
+        <h2>1. 算法与复杂度分析</h2>
+        <div class="card">
+          <h3>1.1 数据结构三要素与算法的五个特性</h3>
+          <p><strong>数据结构三要素</strong>：① <b>逻辑结构</b>（集合、线性结构、树形结构、图状/网状结构）；② <b>存储结构</b>（顺序存储、链式存储、索引存储、散列存储）；③ <b>数据的运算</b>（定义在逻辑结构上，具体实现依赖存储结构）。算法的设计取决于逻辑结构，算法的实现取决于存储结构。</p>
+          <p>算法的五个特性：<span class="badge b-blue">有穷性</span><span class="badge b-blue">确定性</span><span class="badge b-blue">可行性</span><span class="badge b-blue">输入（0 个或多个）</span><span class="badge b-blue">输出（1 个或多个）</span>。程序可以死循环，算法不可以。好算法目标：正确性、可读性、健壮性、高效率（时间复杂度低）与低存储量（空间复杂度低）。</p>
+          <h3>1.2 大 O、最坏/平均/最好</h3>
+          <p>频度之和 <code>T(n)</code> 取最高阶项、去掉系数得到 <code>O(f(n))</code>。常见阶：<code>O(1) &lt; O(log₂n) &lt; O(n) &lt; O(n log₂n) &lt; O(n²) &lt; O(n³) &lt; O(2ⁿ) &lt; O(n!)</code>。408 默认分析<strong>最坏情况</strong>；除非题目说平均。</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>代码模式</th><th>示例</th><th>复杂度</th></tr></thead>
+            <tbody>
+              <tr><td>顺序语句相加取最大</td><td>两个独立循环 for n / for n²</td><td>O(n²)</td></tr>
+              <tr><td>嵌套循环</td><td>for(i=1;i&lt;=n;i++) for(j=1;j&lt;=i;j++)</td><td>O(n²)</td></tr>
+              <tr><td>循环变量翻倍</td><td>i=1; while(i&lt;=n) i*=2;</td><td>O(log n)</td></tr>
+              <tr><td>循环变量折半</td><td>折半查找 while(low&lt;=high) mid=(low+high)/2</td><td>O(log n)</td></tr>
+              <tr><td>递归线性递减</td><td>T(n)=T(n-1)+1</td><td>O(n)，递归栈空间 O(n)</td></tr>
+              <tr><td>递归折半</td><td>T(n)=T(n/2)+1</td><td>O(log n)</td></tr>
+              <tr><td>递归分治</td><td>T(n)=2T(n/2)+O(n)</td><td>O(n log n)</td></tr>
+              <tr><td>递归斐波那契（朴素）</td><td>T(n)=T(n-1)+T(n-2)+1</td><td>O(2ⁿ)</td></tr>
+            </tbody>
+          </table></div>
+          <div class="note blue">
+            <b>408 易错点</b>：<br>
+            ① 循环 <code>for(i=1;i&lt;=n;i++) for(j=1;j&lt;=i;j++) x++;</code> 执行 <code>n(n+1)/2</code> 次，是 O(n²)。<br>
+            ② 循环 <code>for(i=1;i&lt;=n;i*=2) for(j=1;j&lt;=n;j++)</code> 是 O(n log n)。<br>
+            ③ 空间复杂度只算<strong>辅助空间</strong>（输入数据本身不算），递归深度要计入栈帧。<br>
+            ④ 若所有数相等时快排退化成 O(n²)，所以“最好/最坏/平均”要分别记。
+          </div>
+          <details class="fold"><summary>真题风格例题：双层循环复杂度</summary><div class="fold-body">
+            <p><b>题</b>：求 <code>int i=1; while(i&lt;=n){ for(int j=1;j&lt;=n;j+=i) x++; i*=2; }</code> 的时间复杂度。</p>
+            <p><b>解</b>：外层 i 取 1,2,4,…,2ᵏ（共 ⌊log₂n⌋+1 次）；内层每次约 n/i 次。总次数 ≤ n(1+1/2+1/4+…+1/2ᵏ) &lt; 2n，所以是 <b>O(n)</b>。这就是“翻倍 + 内层依赖 i”的典型题，等比求和别当成 n log n。</p>
+          </div></details>
+        </div>
+      </section>
+
+      <!-- ============ 2. 线性表 ============ -->
+      <section id="list">
+        <h2>2. 线性表</h2>
+        <div class="card">
+          <h3>2.1 顺序表（顺序存储）</h3>
+          <p>逻辑相邻物理也相邻，支持随机存取；<strong>插入/删除要移动元素</strong>。设表长 n，元素大小 L 字节：<code>LOC(aᵢ)=LOC(a₀)+i×L</code>。</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>操作</th><th>最好</th><th>最坏</th><th>平均</th><th>移动次数推导</th></tr></thead>
+            <tbody>
+              <tr><td>按位查找</td><td colspan="3">O(1)，随机存取</td><td>直接算地址</td></tr>
+              <tr><td>按值查找</td><td>O(1)</td><td>O(n)</td><td>O(n)</td><td>成功 ASL=(n+1)/2 次比较</td></tr>
+              <tr><td>插入（在第 i 个位置，1≤i≤n+1）</td><td>0 次</td><td>n 次</td><td>n/2 次</td><td>每个位置等概率，向后移动 n-i+1 个；平均 (1/(n+1))·Σ(n-i+1) = n/2</td></tr>
+              <tr><td>删除（删除第 i 个，1≤i≤n）</td><td>0 次</td><td>n-1 次</td><td>(n-1)/2 次</td><td>向前移动 n-i 个，i 等概率：平均 (n-1)/2</td></tr>
+            </tbody>
+          </table></div>
+          <div class="note">记忆：插入平均移动 <b>n/2</b>，删除平均移动 <b>(n-1)/2</b>，按值查找平均比较 <b>(n+1)/2</b>。三个数别混。顺序表插入算法核心：从表尾开始依次后移，<b>从后往前移</b>才不会覆盖。</div>
+
+          <div class="lab">
+            <div class="lab-head">交互：顺序表插入 / 删除的搬移过程 <span class="tag">点按钮看元素一格一格挪</span></div>
+            <p class="small">容量 12，初始 6 个元素。插入下标 i 表示新元素最终放在 a[i]，原来 i..n-1 全部后移。</p>
+            <div class="cells" id="seqCells" style="padding-top:18px"></div>
+            <div class="controls">
+              <label>下标 <input type="number" id="seqIdx" value="2" min="0" max="12" style="width:70px"></label>
+              <label>值 <input type="number" id="seqVal" value="99" style="width:80px"></label>
+              <button class="btn primary" id="seqInsert">插入</button>
+              <button class="btn danger" id="seqDelete">删除</button>
+              <button class="btn ghost" id="seqReset">重置</button>
+              <span class="chip">移动次数：<b id="seqMoves">0</b></span>
+              <span class="chip">表长：<b id="seqLen">6</b></span>
+            </div>
+            <div class="log" id="seqLog">就绪。选择一个下标，插入或删除，观察元素移动方向。</div>
+          </div>
+
+          <h3>2.2 单链表 / 双链表 / 循环链表 / 静态链表</h3>
+          <p><strong>单链表</strong>：每个结点 <code>data + next</code>。带头结点时，头指针指向头结点，判空看 <code>head-&gt;next==NULL</code>；不带头结点时需要特判第一个结点。插入在第 i 个位置：找到第 i-1 个结点，<code>s-&gt;next=p-&gt;next; p-&gt;next=s;</code>，顺序不能反。删除：<code>q=p-&gt;next; p-&gt;next=q-&gt;next; free(q);</code>。</p>
+          <p><strong>双链表</strong>：结点含 <code>prior / data / next</code>。在 p 之后插入 s：<code>s-&gt;next=p-&gt;next; if(p-&gt;next) p-&gt;next-&gt;prior=s; s-&gt;prior=p; p-&gt;next=s;</code>。删除 p：<code>p-&gt;prior-&gt;next=p-&gt;next; p-&gt;next-&gt;prior=p-&gt;prior;</code>（注意边界）。</p>
+          <p><strong>循环单链表</strong>：尾结点 next 指向头结点；判空 <code>head-&gt;next==head</code>。若只设尾指针 rear，则 <code>rear-&gt;next</code> 是头结点，插入头尾都是 O(1)。<strong>循环双链表</strong>：<code>head-&gt;next==head</code> 判空，增删更对称。</p>
+          <p><strong>静态链表</strong>：用数组实现链表，next 存下标，0 作结束标志（教材约定），适合不支持指针的语言；插入删除仍要移动游标找位置，查找 O(n)。</p>
+
+          <div class="table-wrap"><table>
+            <thead><tr><th>对比</th><th>顺序表</th><th>链表（单/双）</th></tr></thead>
+            <tbody>
+              <tr><td>存取方式</td><td>随机存取 O(1)</td><td>顺序存取 O(n)</td></tr>
+              <tr><td>插入/删除</td><td>O(n)，移动元素</td><td>已知前驱 O(1)（只改指针），找位置 O(n)</td></tr>
+              <tr><td>空间</td><td>有预分配容量，可能浪费或溢出</td><td>动态分配，每个结点多指针域</td></tr>
+              <tr><td>适用</td><td>查多、改少、需随机访问</td><td>频繁插删、表长变化大</td></tr>
+            </tbody>
+          </table></div>
+
+          <div class="grid2">
+            <div class="proto-card"><h4>常考链表算法 &amp; 复杂度</h4>
+              <ul class="small">
+                <li>就地逆置单链表（头插法重建）：时间 O(n)，空间 O(1)</li>
+                <li>找中间结点（快慢指针）：O(n)，O(1)</li>
+                <li>合并两个有序单链表：O(m+n)，O(1)（尾插不新建结点）</li>
+                <li>删除链表中值为 x 的所有结点：O(n)，O(1)</li>
+                <li>删除单链表倒数第 k 个结点：双指针 O(n)，O(1)</li>
+                <li>判断链表是否有环（快慢指针相遇）：O(n)，O(1)</li>
+                <li>两个链表求公共结点：先对齐长度再同步走 O(m+n)</li>
+                <li>链表归并排序可达 O(n log n)，空间 O(log n)（递归栈）</li>
+              </ul>
+            </div>
+            <div class="proto-card"><h4>代码模板：单链表逆置（头插法）</h4>
+<pre>void reverse(LinkList &amp;L){
+  LNode *p = L-&gt;next, *q;
+  L-&gt;next = NULL;
+  while(p){
+    q = p-&gt;next;      // 先保存后继
+    p-&gt;next = L-&gt;next; // 头插
+    L-&gt;next = p;
+    p = q;
+  }
+}</pre>
+              <p class="small">时间 O(n)，空间 O(1)。若用不带头结点的写法，最后返回新的头指针。408 大题写代码时注意：函数签名、边界（空表、单结点）、最后返回头指针。</p>
+            </div>
+          </div>
+
+          <details class="fold"><summary>真题风格例题：删除单链表中值在 (min, max) 的所有结点</summary><div class="fold-body">
+            <p><b>思路</b>：带头结点，p 指向当前结点的前驱，q=p-&gt;next 扫描；若 q-&gt;data 在范围内则删掉 q 并继续看新后继，否则 p=q 前移。时间 O(n)，空间 O(1)。</p>
+<pre>void delRange(LinkList &amp;L, int min, int max){
+  LNode *p = L, *q = L-&gt;next;
+  while(q){
+    if(q-&gt;data &gt; min &amp;&amp; q-&gt;data &lt; max){
+      p-&gt;next = q-&gt;next; free(q); q = p-&gt;next;
+    } else { p = q; q = q-&gt;next; }
+  }
+}</pre>
+            <p><b>易错</b>：删除后 p 不能前移；不带头结点时首结点需要单独处理；若要求 O(1) 空间，不能新建链表。</p>
+          </div></details>
+        </div>
+      </section>
+
+      <!-- ============ 3. 栈 ============ -->
+      <section id="stack">
+        <h2>3. 栈</h2>
+        <div class="card">
+          <h3>3.1 基本概念与存储</h3>
+          <p>栈是只允许在<strong>栈顶</strong>进行插入和删除的线性表，后进先出（LIFO），n 个元素依次进栈的合法出栈序列有卡特兰数 <code>C(2n,n)/(n+1)</code> 种。顺序栈：<code>top</code> 指向栈顶元素时，空栈 <code>top==-1</code>，满栈 <code>top==MaxSize-1</code>；若 top 指向下一个入栈位置，则空栈 <code>top==0</code>，满栈 <code>top==MaxSize</code>。<strong>共享栈</strong>：两个栈底分别在数组两端，栈满条件 <code>top1+1==top2</code>。链栈一般以链表头作栈顶，操作 O(1)，通常不带头结点。</p>
+
+          <div class="lab">
+            <div class="lab-head">交互：顺序栈 push / pop <span class="tag">top 指针变化</span></div>
+            <div class="cells" id="stackCells" style="padding-top:18px"></div>
+            <div class="controls">
+              <label>入栈值 <input type="number" id="stackVal" value="7" style="width:80px"></label>
+              <button class="btn primary" id="stackPush">Push 入栈</button>
+              <button class="btn danger" id="stackPop">Pop 出栈</button>
+              <button class="btn ghost" id="stackReset">重置</button>
+              <span class="chip">top = <b id="stackTop">-1</b></span>
+              <span class="chip">栈中元素：<b id="stackInfo">空</b></span>
+            </div>
+            <div class="log" id="stackLog">容量为 8，top 指向栈顶元素，空栈时 top = -1。</div>
+          </div>
+
+          <div class="lab">
+            <div class="lab-head">交互：判断出栈序列是否合法 <span class="tag">模拟进栈</span></div>
+            <p class="small">给定入栈顺序 1,2,3,…,n，输入一个出栈序列（逗号分隔），判断能否由栈得到。</p>
+            <div class="controls">
+              <label>n = <input type="number" id="popN" value="4" min="1" max="9" style="width:60px"></label>
+              <label>出栈序列 <input type="text" id="popSeq" value="2,3,1,4" style="width:180px"></label>
+              <button class="btn primary" id="popCheck">判断</button>
+              <button class="btn ghost" id="popRand">来个随机题</button>
+            </div>
+            <div class="log" id="popLog">规则：下一个要出栈的元素若不在栈顶，就继续把未入栈元素压栈，直到它到栈顶；若所有元素都压完仍不匹配，则非法。</div>
+          </div>
+
+          <h3>3.2 栈的应用</h3>
+          <div class="grid2">
+            <div class="proto-card"><h4>① 括号匹配</h4><p class="small">遇到左括号入栈；遇到右括号，栈空或栈顶不是对应左括号则失败；扫描结束栈必须为空。时间 O(n)，空间 O(n)。例：<code>{[()]} </code>合法，<code>[(])</code> 非法。</p></div>
+            <div class="proto-card"><h4>② 中缀转后缀（调度场算法）</h4><p class="small">操作数直接输出；左括号入栈；右括号弹出到左括号为止；运算符弹出栈顶所有<strong>优先级 ≥ 自己</strong>的运算符后再入栈；最后弹出剩余。例：<code>A+B*(C-D)-E/F</code> → <code>A B C D - * + E F / -</code>。</p></div>
+            <div class="proto-card"><h4>③ 后缀表达式求值</h4><p class="small">扫后缀：遇操作数入栈；遇运算符弹出两个操作数（先弹的是右操作数），计算后压回。最后栈中唯一元素即结果。空间 O(n)。</p></div>
+            <div class="proto-card"><h4>④ 递归与函数调用栈</h4><p class="small">每次递归调用压入活动记录（参数、局部变量、返回地址）；递归深度 = 栈空间复杂度。n! 的递归栈深度 O(n)，时间 O(n)；朴素斐波那契时间 O(2ⁿ)、空间 O(n)。</p></div>
+          </div>
+
+          <div class="lab">
+            <div class="lab-head">交互：中缀表达式 → 后缀（运算符栈） <span class="tag">逐步动画</span></div>
+            <div class="controls">
+              <label>中缀表达式 <input type="text" id="exprInput" value="A+B*(C-D)-E/F" style="width:240px"></label>
+              <button class="btn primary" id="exprRun">开始转换</button>
+              <button class="btn ghost" id="exprReset">重置</button>
+              <span class="small">支持字母/数字操作数、+ - * / 和括号（这里只演示单字符）</span>
+            </div>
+            <div class="readout">
+              <span class="chip">输出队列：<b id="postOut">（空）</b></span>
+              <span class="chip">运算符栈：<b id="postStack">（空）</b></span>
+            </div>
+            <div class="log" id="exprLog">点击「开始转换」，页面会逐步读入字符并调整运算符栈。优先级 * / &gt; + -。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 4. 队列 ============ -->
+      <section id="queue">
+        <h2>4. 队列</h2>
+        <div class="card">
+          <h3>4.1 基本概念与存储</h3>
+          <p>队列只允许在<strong>队尾（rear）</strong>插入、在<strong>队头（front）</strong>删除，先进先出（FIFO）。顺序队列会出现“假溢出”（rear 到数组尾但前面有空位），解决办法是<strong>循环队列</strong>。链队列带头结点，设 front 指向头结点、rear 指向尾结点；空队列 <code>front==rear</code>，插入删除 O(1)。</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>循环队列判空/判满方法</th><th>队空</th><th>队满</th><th>元素个数</th></tr></thead>
+            <tbody>
+              <tr><td>牺牲一个存储单元（最常考）</td><td>(front==rear)</td><td>(rear+1)%MaxSize==front</td><td>(rear-front+MaxSize)%MaxSize</td></tr>
+              <tr><td>增设 size 成员</td><td>size==0</td><td>size==MaxSize</td><td>size</td></tr>
+              <tr><td>增设 tag 标志</td><td>front==rear &amp;&amp; tag==0</td><td>front==rear &amp;&amp; tag==1</td><td>(rear-front+MaxSize)%MaxSize</td></tr>
+              <tr><td>教材另一种 front 指向队头元素</td><td>front==rear</td><td>front==(rear+1)%MaxSize</td><td>(rear-front+MaxSize)%MaxSize</td></tr>
+            </tbody>
+          </table></div>
+          <div class="note">注意：不同教材/题目对 front 指向“队头元素”还是“队头前一个位置”约定不同，<b>公式要配套用</b>。408 常见的是 front 指向队头元素、rear 指向队尾元素的下一个位置，牺牲一个单元判满。</div>
+
+          <div class="lab">
+            <div class="lab-head">交互：循环队列（牺牲一个单元） <span class="tag">MaxSize=8，最多存 7 个</span></div>
+            <div class="cells" id="cqCells" style="padding-top:18px"></div>
+            <div class="controls">
+              <label>入队值 <input type="number" id="cqVal" value="8" style="width:70px"></label>
+              <button class="btn primary" id="cqEnq">入队</button>
+              <button class="btn danger" id="cqDeq">出队</button>
+              <button class="btn ghost" id="cqReset">重置</button>
+            </div>
+            <div class="readout">
+              <span class="chip">front=<b id="cqFront">0</b></span>
+              <span class="chip">rear=<b id="cqRear">0</b></span>
+              <span class="chip">队空 <b id="cqEmpty">是</b></span>
+              <span class="chip">队满 <b id="cqFull">否</b></span>
+              <span class="chip">元素个数 <b id="cqLen">0</b></span>
+            </div>
+            <div class="log" id="cqLog">入队：a[rear]=x; rear=(rear+1)%8。出队：x=a[front]; front=(front+1)%8。队满条件 (rear+1)%8==front。</div>
+          </div>
+
+          <h3>4.2 双端队列与输出受限/输入受限</h3>
+          <p><strong>双端队列</strong>：两端都可以入队和出队。<strong>输入受限</strong>双端队列：只允许一端插入，两端删除；<strong>输出受限</strong>双端队列：只允许两端插入，一端删除。408 常考“给一个双端队列，判断以下哪个输出序列不可能”。解题方法：逐个枚举/模拟，抓住“输出受限时最后输出的元素必在剩余元素两端”这类不变量，不要硬背结论。</p>
+          <div class="note blue"><b>经典例子</b>：元素 1,2,3,4 依次从输入受限双端队列的<strong>同一端</strong>进入，下列关于输出序列的说法：含 <code>4,3,1,2</code> 的序列是否可能？——4 先出说明 3 在 3/4 之间，1 要在 2 前出需从另一端出队，枚举可得不可能。考试时画 4 个格子标两端即可。</div>
+
+          <h3>4.3 队列的应用</h3>
+          <ul>
+            <li>树的<strong>层次遍历</strong>、图的<strong>广度优先搜索 BFS</strong>（都需要队列）</li>
+            <li>操作系统：进程就绪队列、打印缓冲区；缓冲区的数据流</li>
+            <li>页面置换：FIFO 算法；CPU 调度：FCFS、时间片轮转</li>
+            <li>网络：数据包/报文排队（路由器输出队列）、滑动窗口排队</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ============ 5. 串与 KMP ============ -->
+      <section id="string">
+        <h2>5. 串与 KMP 字符串匹配</h2>
+        <div class="card">
+          <h3>5.1 串的存储与基本概念</h3>
+          <p>串是字符的有限序列，长度为 0 称空串。存储方式：<strong>顺序存储</strong>（静态定长数组 / 堆分配动态存储）、<strong>块链存储</strong>（每个结点存多个字符）。子串位置、模式匹配是核心。朴素 BF 算法：主串每个位置都和模式串从头比，最坏 <code>O(nm)</code>；KMP 利用模式串自身的 next 数组，主串指针不回退，<code>O(n+m)</code>。</p>
+
+          <h3>5.2 next 与 nextval（408 用 1 下标版本）</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>名称</th><th>定义（j 处失配）</th><th>作用</th></tr></thead>
+            <tbody>
+              <tr><td>next[j]</td><td>模式串 P[1..j-1] 的最长相等前后缀长度 + 1；next[1]=0</td><td>失配时 j = next[j]，主串 i 不动</td></tr>
+              <tr><td>nextval[j]</td><td>若 P[j]==P[next[j]]，nextval[j]=nextval[next[j]]，否则 nextval[j]=next[j]；nextval[1]=0</td><td>避免跳到相同字符再次失配，进一步优化</td></tr>
+            </tbody>
+          </table></div>
+          <p class="small">例：P = "ABABCABAB" 的 next（1 下标）= [0,1,1,2,1,1,2,3,4]；nextval = [0,1,1,2,1,1,2,3,4]（本例 next 处没有相同字符可跳过）。408 计算题手算步骤：对每个 j，看 P[1..j-1] 的前缀与后缀最长相等长度 k，next[j]=k+1。</p>
+
+          <div class="lab">
+            <div class="lab-head">交互：KMP next 数组 + 匹配过程动画 <span class="tag">主串指针不回退</span></div>
+            <div class="controls">
+              <label>主串 S <input type="text" id="kmpText" value="ABABABCAABABCABAB" style="width:240px"></label>
+              <label>模式 P <input type="text" id="kmpPat" value="ABABCABAB" style="width:170px"></label>
+              <button class="btn primary" id="kmpRun">开始匹配</button>
+              <button class="btn ghost" id="kmpReset">重置</button>
+              <label>速度 <select id="kmpSpeed"><option value="420">慢</option><option value="240" selected>中</option><option value="90">快</option></select></label>
+            </div>
+            <div class="readout"><span class="chip">i=<b id="kmpI">1</b></span><span class="chip">j=<b id="kmpJ">1</b></span><span class="chip">比较次数 <b id="kmpCmp">0</b></span><span class="chip" id="kmpRes">未开始</span></div>
+            <div class="viz">
+              <div class="small" style="padding:0 6px">主串 S</div>
+              <div class="cells" id="kmpTextRow" style="flex-wrap:nowrap;padding-top:16px;overflow:auto"></div>
+              <div class="small" style="padding:0 6px">模式 P（对齐到当前比较位置）</div>
+              <div class="cells" id="kmpPatRow" style="flex-wrap:nowrap;padding-top:16px;overflow:auto;min-height:52px"></div>
+            </div>
+            <div style="margin-top:12px" class="table-wrap"><table class="tbl-compact" id="kmpNextTable"></table></div>
+            <div class="log" id="kmpLog">next 已计算。点击"开始匹配"：每次比较 S[i] 与 P[j]；失配时 j=next[j]（必要时 j 归 1 后 i 前进），主串指针只前进不回退。</div>
+          </div>
+
+          <div class="note blue"><b>为什么 KMP 是 O(n+m)？</b> 匹配阶段 i 只增不减；j 每次失配向 next[j] 跳，均摊下来总跳转次数 O(m)，每次比较 O(1)。求 next 的过程同理是 O(m)。对比 BF 最坏 O(nm)：如 S=AAAAAAAB，P=AAAAB。</div>
+
+          <details class="fold"><summary>真题风格例题：求 nextval 并说明含义</summary><div class="fold-body">
+            <p>模式串 <code>P = "aaaaab"</code>（1 下标）。</p>
+            <ul>
+              <li>next：next[1]=0；P[1]="a" 无前后缀 → next[2]=1；"aa" 最长相等前后缀 "a" → next[3]=2；"aaa" → next[4]=3；"aaaa" → next[5]=4；"aaaaa" → next[6]=5。即 [0,1,2,3,4,5]。</li>
+              <li>nextval：nextval[1]=0；j=2：P[2]="a" == P[next[2]]=P[1]="a" → nextval[2]=nextval[1]=0；同理 nextval[3]=nextval[2]=0…；j=6：P[6]="b" != P[next[6]]=P[5]="a" → nextval[6]=next[6]=5。即 [0,0,0,0,0,5]。</li>
+            </ul>
+            <p><b>含义</b>：模式串前 5 个字符全相同，若在 j 处失配，用 next 会跳到前面相同的 a 继续失配；nextval 直接跳到 0，减少无效比较。注意 nextval[6]=5 因为 b 与前面 a 不同。</p>
+          </div></details>
+        </div>
+      </section>
+
+      <!-- ============ 6. 数组与矩阵 ============ -->
+      <section id="matrix">
+        <h2>6. 数组、矩阵压缩与广义表</h2>
+        <div class="card">
+          <h3>6.1 多维数组地址计算</h3>
+          <p><strong>行优先</strong>（C 风格，行下标变化慢）：对 m×n 数组 A[i][j]（i=0..m-1, j=0..n-1），每元素占 L 字节，基地址为 base：
+            <code>LOC(aᵢⱼ)=base+(i×n+j)×L</code>。<strong>列优先</strong>：<code>LOC(aᵢⱼ)=base+(j×m+i)×L</code>。注意题目下标是从 0 还是 1 开始，先减起始下标再套公式。</p>
+
+          <h3>6.2 特殊矩阵压缩存储</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>矩阵</th><th>压缩方式</th><th>下标映射（0 下标，下三角）</th><th>元素个数</th></tr></thead>
+            <tbody>
+              <tr><td>对称矩阵 n×n</td><td>只存下三角（含对角线），行优先</td><td>i≥j 时 k=i(i+1)/2+j；i&lt;j 时用 a[j][i] 的映射</td><td>n(n+1)/2</td></tr>
+              <tr><td>三角矩阵（下三角）</td><td>下三角 + 常数 c</td><td>下三角 k=i(i+1)/2+j；上三角 k=n(n+1)/2（存常数）</td><td>n(n+1)/2 + 1</td></tr>
+              <tr><td>三对角矩阵（带状）</td><td>只存 |i-j|≤1 的元素</td><td>k=2i+j（0 下标行优先；需仔细按行推：每行 3 个，首行 2 个）</td><td>3n-2</td></tr>
+              <tr><td>稀疏矩阵</td><td>三元组 (row,col,value) / 十字链表</td><td>只存非零元；三元组有行优先/列优先顺序，十字链表便于矩阵加减转置</td><td>非零元个数</td></tr>
+            </tbody>
+          </table></div>
+          <div class="note">三对角矩阵 408 建议现推：按行优先存，第 0 行存 a00,a01（2 个）；第 i 行（1≤i≤n-2）存 a<sub>i,i-1</sub>, a<sub>i,i</sub>, a<sub>i,i+1</sub>；最后一行存 a<sub>n-1,n-2</sub>, a<sub>n-1,n-1</sub>。因此 a<sub>i,j</sub>（0 下标，|i-j|≤1）的位置 k（0 下标）= 2 + (i-1)×3 + (j-i+1) = 2i+j（i≥1），i=0 时 k=j。不同教材下标起点不同，最终以题目给的公式推导为准。</div>
+
+          <h3>6.3 稀疏矩阵：三元组与十字链表</h3>
+          <p><strong>三元组顺序表</strong>：<code>(i, j, e)</code> 存非零元，按行优先排列。转置时若直接交换行列会变成列优先，需要“按列扫描再按行放入”或快速转置（借助 num[] 和 cpot[] 数组，时间 O(cols+nnz)）。<strong>十字链表</strong>：每个非零元同时挂在“行链表”和“列链表”上，结点结构 <code>row, col, val, down, right</code>；行/列头结点共享同一个头结点数组。适合非零元动态变化、矩阵加法/乘法。图存储里的“十字链表”（有向图）是另一种结构，后面图页会详细画。</p>
+
+          <h3>6.4 广义表</h3>
+          <p>广义表是线性表的推广，元素可以是原子也可以是子表。记 <code>LS=(a1,a2,…,an)</code>：</p>
+          <ul>
+            <li><strong>表头 head</strong>：第一个元素 <code>a1</code>（可能是原子或子表）。</li>
+            <li><strong>表尾 tail</strong>：除第一个元素外其余元素组成的广义表（一定是个表，即使只有一个元素也要加括号）。</li>
+            <li><strong>表的长度</strong>：最外层元素个数；<strong>表的深度</strong>：括号嵌套的最大层数（原子深度为 0）。</li>
+          </ul>
+          <p>例：<code>A=(a,(b,c),((d),e))</code>：长度 3，深度 3；head(A)=a，tail(A)=((b,c),((d),e))；head(tail(A))=(b,c)。<code>B=(a,(b,(c,d)))</code>：长度 2，深度 3。空表 <code>()</code> 长度 0、深度 1；含空表的 <code>((),())</code> 长度 2、深度 2。</p>
+        </div>
+      </section>
+
+      <!-- ============ 7. 真题风格 ============ -->
+      <section id="exam">
+        <h2>7. 真题风格例题与自测</h2>
+        <div class="card">
+          <details class="fold"><summary>例 1：顺序表插入的平均移动次数</summary><div class="fold-body">
+            <p>在长度为 n 的顺序表第 i 个位置（1≤i≤n+1）插入一个元素，需向后移动 <code>n-i+1</code> 个元素。若每个位置等概率（1/(n+1)），平均移动次数 = (1/(n+1))·Σ<sub>i=1..n+1</sub>(n-i+1) = (1/(n+1))·(n+(n-1)+…+0) = <b>n/2</b>。删除第 i 个元素（1≤i≤n）需移动 n-i 个，平均 (n-1)/2。</p>
+            <p class="small">若题目改为“在第 i 个元素之后插入”，概率分布变化，要重新推。</p>
+          </div></details>
+          <details class="fold"><summary>例 2：三个栈共享空间的判满</summary><div class="fold-body">
+            <p>若三个栈共享数组 a[0..m-1]，栈底分别设在 0、m/3、2m/3，栈顶指针指向下一个入栈位置。则判满条件是什么？</p>
+            <p><b>答</b>：需要三段各自边界：<code>top1==top2</code> 表示段 1 满；<code>top2==top3</code> 表示段 2 满；<code>top3==m</code> 表示段 3 满。这与两个栈共享（top1+1==top2）思想相同，只是分成三段。</p>
+          </div></details>
+          <details class="fold"><summary>例 3：KMP 比较次数与主串指针</summary><div class="fold-body">
+            <p>主串 S="ababcabcacbab"，模式 P="abcac"。手算：先求 next(P)（1 下标）。</p>
+            <ul>
+              <li>next[1]=0</li>
+              <li>j=2：P[1..1]="a"，无真前后缀 → next[2]=1</li>
+              <li>j=3：P[1..2]="ab" → next[3]=1</li>
+              <li>j=4：P[1..3]="abc" → next[4]=1</li>
+              <li>j=5：P[1..4]="abca"，前后缀最长 "a"（长度 1）→ next[5]=2</li>
+            </ul>
+            <p>next = [0,1,1,1,2]。匹配时 S[4]='b' 与 P[4]='c' 失配 → j=next[4]=1，i 保持 4；继续比较 S[4]='b' 与 P[1]='a' 失配 → j=next[1]=0，该轮结束后 i=5,j=1。最终在 S 的第 6 个位置找到匹配（S[6..10]="abcac"）。</p>
+          </div></details>
+
+          <h3>自测（点选项立即判分）</h3>
+          <div class="quiz" data-answer="B">
+            <div class="q">1. 带头结点的单链表 L 为空表的判定条件是？</div>
+            <div class="opts">
+              <button class="opt" data-k="A">A. L == NULL</button>
+              <button class="opt" data-k="B">B. L-&gt;next == NULL</button>
+              <button class="opt" data-k="C">C. L-&gt;next == L</button>
+              <button class="opt" data-k="D">D. L == L-&gt;next-&gt;next</button>
+            </div>
+            <div class="explain">带头结点时头指针 L 永远不空，空表看头结点的 next 是否为空。不带头结点时才是 L==NULL；循环链表判空是 L-&gt;next==L。</div>
+          </div>
+          <div class="quiz" data-answer="C">
+            <div class="q">2. 循环队列（牺牲一个单元判满）容量 MaxSize=10，front=5，rear=8，则元素个数为？</div>
+            <div class="opts">
+              <button class="opt" data-k="A">A. 2</button>
+              <button class="opt" data-k="B">B. 8</button>
+              <button class="opt" data-k="C">C. 3</button>
+              <button class="opt" data-k="D">D. 4</button>
+            </div>
+            <div class="explain">个数 = (rear - front + MaxSize) % MaxSize = (8-5+10)%10 = 3。队满条件是 (rear+1)%10==front。</div>
+          </div>
+          <div class="quiz" data-answer="A">
+            <div class="q">3. 下列关于 KMP 的说法，正确的是？</div>
+            <div class="opts">
+              <button class="opt" data-k="A">A. 匹配过程中主串指针 i 不回退，失配时只回退模式串指针 j</button>
+              <button class="opt" data-k="B">B. KMP 最坏时间复杂度为 O(nm)</button>
+              <button class="opt" data-k="C">C. next[1] 通常定义为 1</button>
+              <button class="opt" data-k="D">D. 求 next 数组与主串内容有关</button>
+            </div>
+            <div class="explain">KMP 最坏 O(n+m)，主串不回退；next[1]=0；next 只由模式串本身决定，与主串无关。</div>
+          </div>
+          <div class="quiz" data-answer="D">
+            <div class="q">4. 已知模式串 P="aaaab"，其 nextval 数组（1 下标）是？</div>
+            <div class="opts">
+              <button class="opt" data-k="A">A. 0,1,2,3,4</button>
+              <button class="opt" data-k="B">B. 0,1,1,1,1</button>
+              <button class="opt" data-k="C">C. 0,0,0,0,0</button>
+              <button class="opt" data-k="D">D. 0,0,0,0,4</button>
+            </div>
+            <div class="explain">next=[0,1,2,3,4]。前四个字符都等于 next 指向的字符，nextval 变成 0；j=5 时 P[5]='b' 与 P[next[5]]=P[4]='a' 不同，nextval[5]=next[5]=4。</div>
+          </div>
+          <div class="quiz" data-answer="B">
+            <div class="q">5. 广义表 A=((a,b),c,((d),e)) 的深度为？</div>
+            <div class="opts">
+              <button class="opt" data-k="A">A. 2</button>
+              <button class="opt" data-k="B">B. 3</button>
+              <button class="opt" data-k="C">C. 4</button>
+              <button class="opt" data-k="D">D. 5</button>
+            </div>
+            <div class="explain">最外层 1 层；((d),e) 是 2 层；(d) 是 3 层。深度 3，长度 3。</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<footer id="sitefoot"></footer>
+<script src="assets/common.js"></script>
+<script>
+const { $, $$, sleep } = Site;
+const logTo = (el, msg) => { const d = $(el); d.textContent += '\n' + msg; d.scrollTop = d.scrollHeight; };
+
+/* ===== 本章思维导图 ===== */
+Site.chapterMap($('#chapterMap'), {
+  t: '线性表 · 栈 · 队列 · 串',
+  d: '本章是数据结构的基础：顺序与链式存储、栈与队列的判空判满、KMP 的 next 推导、矩阵压缩与广义表。',
+  c: [
+    { t: '线性表', href: 'ds-linear.html#list', d: '顺序表、单链表、双链表、循环链表、静态链表；插入删除的复杂度与指针操作。', c: [
+      { t: '顺序表与搬移', d: '插入平均移动 n/2 次、删除平均移动 (n-1)/2 次；按值查找成功 ASL=(n+1)/2。' },
+      { t: '单链表与双链表', d: '已知前驱时插入删除只改指针；逆置、合并、快慢指针是 408 算法题常客。', href: 'ds-linear.html#list' },
+      { t: '循环链表与静态链表', d: '循环单链表判空 L->next==L，设尾指针后头尾操作 O(1)；静态链表用数组下标模拟指针。' }
+    ] },
+    { t: '栈', href: 'ds-linear.html#stack', d: '后进先出；顺序栈、共享栈、链栈、合法出栈序列、表达式求值与递归。', c: [
+      { t: '顺序栈与共享栈', d: 'top 指向栈顶元素时 top==-1 为空；共享栈 top1+1==top2 为满；n 个元素出栈序列数为卡特兰数。' },
+      { t: '合法出栈序列', d: '模拟法：目标元素不在栈顶就继续压栈，压完仍不匹配则非法。' },
+      { t: '表达式与递归', d: '中缀转后缀用运算符栈；后缀求值遇操作数入栈、遇运算符弹出两个计算；递归依赖函数调用栈。' }
+    ] },
+    { t: '队列', href: 'ds-linear.html#queue', d: '先进先出；循环队列、双端队列与队列的典型应用。', c: [
+      { t: '循环队列', d: '牺牲一个单元：(rear+1)%M==front 判满；元素个数 (rear-front+M)%M；队列应用：层次遍历、BFS。' },
+      { t: '双端队列', d: '输入受限/输出受限双端队列的输出序列判断；常考“哪个输出序列不可能”。' }
+    ] },
+    { t: '串与数组', href: 'ds-linear.html#string', d: 'KMP 模式匹配、特殊矩阵压缩存储与广义表。', c: [
+      { t: 'KMP 与 next', d: 'next[1]=0；失配时主串 i 不回退、j=next[j]；nextval 在字符相同处进一步跳过。' },
+      { t: '矩阵压缩', d: '对称矩阵 k=i(i+1)/2+j；三角矩阵、三对角矩阵、稀疏矩阵三元组。' },
+      { t: '广义表', d: 'head 取表头、tail 取表尾；长度看最外层元素个数，深度看括号最大嵌套层数。' }
+    ] }
+  ]
+}, $('#chapterMapDetail'));
+
+/* ---------- 顺序表 ---------- */
+const SEQ_CAP = 12;
+let seq = [23, 47, 12, 66, 8, 35];
+function renderSeq(hl = []) {
+  const box = $('#seqCells');
+  box.innerHTML = '';
+  for (let i = 0; i < SEQ_CAP; i++) {
+    const d = document.createElement('div');
+    d.className = 'cell' + (seq[i] !== undefined ? ' filled' : '') + (hl.includes(i) ? ' hl' : '');
+    d.innerHTML = `<span class="idx">${i}</span>${seq[i] !== undefined ? seq[i] : '·'}`;
+    box.appendChild(d);
+  }
+  $('#seqLen').textContent = seq.length;
+}
+// 顺序表插入/删除（带搬移动画）
+let seqBusy2 = false;
+function insertSeq(idx, val) {
+  if (seqBusy2) return;
+  if (idx < 0 || idx > seq.length) { $('#seqLog').textContent = '插入失败：下标必须满足 0 ≤ i ≤ 表长。'; return; }
+  if (seq.length >= SEQ_CAP) { $('#seqLog').textContent = '插入失败：表已满（容量 12）。'; return; }
+  seqBusy2 = true;
+  $('#seqLog').textContent = `在第 ${idx} 个位置插入 ${val}：从表尾开始依次后移…`;
+  seq.push(undefined);
+  let moves = 0;
+  (async () => {
+    for (let i = seq.length - 1; i > idx; i--) {
+      seq[i] = seq[i - 1];
+      renderSeq([i, i - 1]); moves++; $('#seqMoves').textContent = moves;
+      await sleep(140);
+    }
+    seq[idx] = val; renderSeq([idx]); $('#seqMoves').textContent = moves;
+    logTo('#seqLog', `把 ${val} 放入 a[${idx}]，共移动 ${moves} 个元素。`);
+    seqBusy2 = false;
+  })();
+}
+function deleteSeq(idx) {
+  if (seqBusy2) return;
+  if (idx < 0 || idx >= seq.length) { $('#seqLog').textContent = '删除失败：下标必须满足 0 ≤ i < 表长。'; return; }
+  seqBusy2 = true;
+  const removed = seq[idx];
+  $('#seqLog').textContent = `删除 a[${idx}]=${removed}：后面的元素依次前移…`;
+  (async () => {
+    let moves = 0;
+    for (let i = idx; i < seq.length - 1; i++) {
+      seq[i] = seq[i + 1];
+      renderSeq([i, i + 1]); moves++; $('#seqMoves').textContent = moves;
+      await sleep(140);
+    }
+    seq.pop(); renderSeq(); $('#seqMoves').textContent = moves;
+    logTo('#seqLog', `删除完成，共移动 ${moves} 个元素。`);
+    seqBusy2 = false;
+  })();
+}
+$('#seqInsert').onclick = () => insertSeq(parseInt($('#seqIdx').value), parseInt($('#seqVal').value));
+$('#seqDelete').onclick = () => deleteSeq(parseInt($('#seqIdx').value));
+$('#seqReset').onclick = () => { if (seqBusy2) return; seq = [23, 47, 12, 66, 8, 35]; renderSeq(); $('#seqMoves').textContent = 0; $('#seqLog').textContent = '已重置。容量 12，初始 6 个元素。'; };
+renderSeq();
+
+/* ---------- 栈 ---------- */
+const STACK_CAP = 8;
+let stack = [12, 7, 23];
+function renderStack(hlTop) {
+  const box = $('#stackCells'); box.innerHTML = '';
+  for (let i = 0; i < STACK_CAP; i++) {
+    const d = document.createElement('div');
+    let cls = 'cell';
+    if (i < stack.length) cls += ' filled';
+    if (i === stack.length - 1) cls += ' hl';
+    d.className = cls;
+    d.innerHTML = `<span class="idx">${i}</span>${i < stack.length ? stack[i] : '·'}`;
+    box.appendChild(d);
+  }
+  $('#stackTop').textContent = stack.length - 1;
+  $('#stackInfo').textContent = stack.length ? '[' + stack.join(', ') + ']' : '空';
+}
+$('#stackPush').onclick = () => {
+  const v = parseInt($('#stackVal').value);
+  if (isNaN(v)) { $('#stackLog').textContent = '请输入数字。'; return; }
+  if (stack.length >= STACK_CAP) { logTo('#stackLog', '栈满（top==7），入栈失败，发生上溢。'); return; }
+  stack.push(v); renderStack();
+  logTo('#stackLog', `a[++top]=${v} → 栈顶 top=${stack.length - 1}。`);
+};
+$('#stackPop').onclick = () => {
+  if (!stack.length) { logTo('#stackLog', '栈空（top==-1），出栈失败，发生下溢。'); return; }
+  const v = stack.pop(); renderStack();
+  logTo('#stackLog', `x=a[top--] → 弹出 ${v}，剩余 top=${stack.length - 1}。`);
+};
+$('#stackReset').onclick = () => { stack = [12, 7, 23]; renderStack(); $('#stackLog').textContent = '已重置示例：栈内自底向顶为 [12, 7, 23]，top=2。'; };
+renderStack();
+$('#stackLog').textContent = '已预置示例：栈内自底向顶为 [12, 7, 23]，top=2。可继续 Push / Pop 观察 top 的变化。';
+
+/* ---------- 出栈序列合法性 ---------- */
+function checkPop() {
+  const n = parseInt($('#popN').value);
+  const raw = $('#popSeq').value.trim();
+  const arr = raw.split(/[,\s，]+/).filter(Boolean).map(Number);
+  const log = $('#popLog'); log.textContent = '';
+  if (arr.length !== n || arr.some(x => !Number.isInteger(x) || x < 1 || x > n) || new Set(arr).size !== n) {
+    log.textContent = `输入不合法：需要 1..${n} 的一个排列，当前是 ${raw}。`; return;
+  }
+  const st = []; let next = 1; let ok = true;
+  for (const want of arr) {
+    if (st.length && st[st.length - 1] === want) {
+      st.pop(); logTo('#popLog', `栈顶正好是 ${want}，直接出栈。栈：[${st.join(', ')}]`);
+    } else {
+      while (next <= n && next !== want) { st.push(next); logTo('#popLog', `压入 ${next}。栈：[${st.join(', ')}]`); next++; }
+      if (next === want) { logTo('#popLog', `压入 ${want} 后立即出栈。栈：[${st.join(', ')}]`); next++; }
+      else { ok = false; logTo('#popLog', `✗ 想要 ${want}，但它不在栈顶且已无可压入元素 → 序列非法`); break; }
+    }
+  }
+  logTo('#popLog', ok ? `✓ 合法！输出序列 ${arr.join(', ')} 可以由栈得到。` : `✗ 输出序列 ${arr.join(', ')} 不可能由栈得到。`);
+}
+$('#popCheck').onclick = checkPop;
+$('#popRand').onclick = () => {
+  const n = 4;
+  // 随机取一个排列，一半概率合法
+  let a = Array.from({ length: n }, (_, i) => i + 1);
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  $('#popN').value = n; $('#popSeq').value = a.join(','); $('#popLog').textContent = '已随机生成，点击"判断"。';
+};
+
+/* ---------- 中缀转后缀 ---------- */
+const PREC = { '+': 1, '-': 1, '*': 2, '/': 2 };
+let exprRunning = false;
+$('#exprRun').onclick = async () => {
+  if (exprRunning) return; exprRunning = true;
+  const src = $('#exprInput').value.replace(/\s+/g, '');
+  const log = $('#exprLog'); log.textContent = '';
+  const out = [], op = [];
+  const render = () => { $('#postOut').textContent = out.length ? out.join(' ') : '（空）'; $('#postStack').textContent = op.length ? op.join(' ') : '（空）'; };
+  const isOp = c => '+-*/'.includes(c);
+  try {
+    for (const ch of src) {
+      if (/[A-Za-z0-9]/.test(ch)) { out.push(ch); render(); logTo('#exprLog', `读入操作数 ${ch} → 直接输出`); await sleep(170); }
+      else if (ch === '(') { op.push(ch); render(); logTo('#exprLog', `读入 ( → 入栈`); await sleep(170); }
+      else if (ch === ')') {
+        logTo('#exprLog', '读入 ) → 弹出运算符直到 (');
+        while (op.length && op[op.length - 1] !== '(') { out.push(op.pop()); render(); await sleep(150); }
+        if (!op.length) throw new Error('右括号多余');
+        op.pop(); render(); await sleep(140);
+      } else if (isOp(ch)) {
+        while (op.length && isOp(op[op.length - 1]) && PREC[op[op.length - 1]] >= PREC[ch]) { out.push(op.pop()); render(); await sleep(150); }
+        op.push(ch); render(); logTo('#exprLog', `读入 ${ch} → 出栈所有优先级 ≥ 它的运算符后入栈`); await sleep(170);
+      } else if (ch === '') { continue; }
+      else throw new Error('不支持的字符：' + ch);
+    }
+    while (op.length) {
+      const c = op.pop();
+      if (c === '(') throw new Error('左括号多余');
+      out.push(c); render(); logTo('#exprLog', `输入结束，弹出栈中剩余运算符 ${c}`); await sleep(150);
+    }
+    logTo('#exprLog', `✓ 后缀表达式：${out.join(' ')}`);
+  } catch (e) {
+    logTo('#exprLog', '✗ 表达式有误：' + e.message);
+  }
+  exprRunning = false;
+};
+$('#exprReset').onclick = () => { $('#postOut').textContent = '（空）'; $('#postStack').textContent = '（空）'; $('#exprLog').textContent = '已重置。'; };
+
+/* ---------- 循环队列 ---------- */
+const CQ = 8;
+function sampleCq() {
+  const st = { arr: new Array(CQ).fill(undefined), front: 7, rear: 3, size: 4 };
+  st.arr[7] = 5; st.arr[0] = 9; st.arr[1] = 14; st.arr[2] = 21;
+  return st;
+}
+let cq = sampleCq();
+function renderCq() {
+  const box = $('#cqCells'); box.innerHTML = '';
+  const tailIdx = cq.size ? (cq.rear - 1 + CQ) % CQ : -1;
+  for (let i = 0; i < CQ; i++) {
+    const d = document.createElement('div');
+    const used = cq.arr[i] !== undefined && cq.arr[i] !== null;
+    let cls = 'cell' + (i === cq.front ? ' hl' : '') + (i === tailIdx ? ' good' : '') + (used ? ' filled' : '');
+    d.className = cls;
+    d.innerHTML = `<span class="idx">${i}</span>${used ? cq.arr[i] : '·'}`;
+    box.appendChild(d);
+  }
+  const empty = cq.size === 0, full = cq.size === CQ - 1;
+  $('#cqFront').textContent = cq.front; $('#cqRear').textContent = cq.rear;
+  $('#cqEmpty').textContent = empty ? '是' : '否'; $('#cqFull').textContent = full ? '是' : '否';
+  $('#cqLen').textContent = cq.size;
+}
+$('#cqEnq').onclick = () => {
+  const v = parseInt($('#cqVal').value);
+  if (isNaN(v)) { $('#cqLog').textContent = '请输入数字。'; return; }
+  if ((cq.rear + 1) % CQ === cq.front) { logTo('#cqLog', `队满：(rear+1)%8 = (${cq.rear}+1)%8 = ${cq.front} = front，入队失败（牺牲一个单元）。`); return; }
+  cq.arr[cq.rear] = v; const oldRear = cq.rear; cq.rear = (cq.rear + 1) % CQ; cq.size++; renderCq();
+  logTo('#cqLog', `入队 ${v}：a[${oldRear}]=${v}，rear 从 ${oldRear} → ${cq.rear}。`);
+};
+$('#cqDeq').onclick = () => {
+  if (cq.size === 0) { logTo('#cqLog', '队空：front==rear==' + cq.front + '，出队失败。'); return; }
+  const v = cq.arr[cq.front]; const oldFront = cq.front;
+  cq.arr[cq.front] = undefined; cq.front = (cq.front + 1) % CQ; cq.size--; renderCq();
+  logTo('#cqLog', `出队 ${v}：a[${oldFront}]=${v} 取出，front 从 ${oldFront} → ${cq.front}。`);
+};
+$('#cqReset').onclick = () => { cq = sampleCq(); renderCq(); $('#cqLog').textContent = '已重置示例：front=7，rear=3，元素个数 (3−7+8)%8=4，队内依次为 5,9,14,21。'; };
+renderCq();
+$('#cqLog').textContent = '已预置示例：front=7，rear=3，元素个数 (3−7+8)%8=4，队内依次为 5,9,14,21（位于下标 7,0,1,2）。可继续入队 / 出队。';
+
+/* ---------- KMP ---------- */
+function computeNext(p) {
+  const m = p.length; const next = new Array(m + 1).fill(0); next[1] = 0;
+  let i = 1, j = 0;
+  while (i < m) {
+    if (j === 0 || p[i - 1] === p[j - 1]) { i++; j++; next[i] = j; }
+    else j = next[j];
+  }
+  const nextval = new Array(m + 1).fill(0);
+  nextval[1] = 0;
+  for (let k = 2; k <= m; k++) {
+    if (p[k - 1] === p[next[k] - 1]) nextval[k] = nextval[next[k]];
+    else nextval[k] = next[k];
+  }
+  return { next, nextval };
+}
+let kmpBusy = false;
+function renderKmpNext(p) {
+  const { next, nextval } = computeNext(p);
+  const t = $('#kmpNextTable');
+  let h = '<thead><tr><th>j</th>';
+  for (let j = 1; j <= p.length; j++) h += `<th>${j}</th>`;
+  h += '</tr></thead><tbody><tr><td>P[j]</td>';
+  for (let j = 1; j <= p.length; j++) h += `<td class="mono">${p[j - 1]}</td>`;
+  h += '</tr><tr><td>next[j]</td>';
+  for (let j = 1; j <= p.length; j++) h += `<td class="mono" style="color:var(--accent2)">${next[j]}</td>`;
+  h += '</tr><tr><td>nextval[j]</td>';
+  for (let j = 1; j <= p.length; j++) h += `<td class="mono" style="color:var(--green)">${nextval[j]}</td>`;
+  h += '</tr></tbody>';
+  t.innerHTML = h;
+}
+function renderKmpRows(text, pat, state = {}) {
+  const { i = 0, j = 0, status = '', align = 0, foundRange = null } = state;
+  const tr = $('#kmpTextRow'); tr.innerHTML = '';
+  for (let k = 1; k <= text.length; k++) {
+    const d = document.createElement('div');
+    let cls = 'cell';
+    if (k === i) cls += ' hl';
+    if (foundRange && k >= foundRange[0] && k <= foundRange[1]) cls += ' good';
+    d.className = cls; d.style.minWidth = '28px'; d.style.padding = '5px 6px';
+    d.innerHTML = `<span class="idx">${k}</span>${text[k - 1]}`;
+    tr.appendChild(d);
+  }
+  const pr = $('#kmpPatRow'); pr.innerHTML = '';
+  for (let k = 0; k < align; k++) { const d = document.createElement('div'); d.style.minWidth = '28px'; d.style.padding = '5px 6px'; pr.appendChild(d); }
+  for (let k = 1; k <= pat.length; k++) {
+    const d = document.createElement('div');
+    let cls = 'cell';
+    if (k === j) cls += status === 'match' ? ' good' : status === 'mismatch' ? ' bad' : ' hl';
+    d.className = cls; d.style.minWidth = '28px'; d.style.padding = '5px 6px';
+    d.innerHTML = `<span class="idx">${k}</span>${pat[k - 1]}`;
+    pr.appendChild(d);
+  }
+}
+$('#kmpRun').onclick = async () => {
+  if (kmpBusy) return;
+  const text = $('#kmpText').value.trim(), pat = $('#kmpPat').value.trim();
+  if (!text || !pat) { $('#kmpLog').textContent = '主串和模式串都不能为空。'; return; }
+  kmpBusy = true; $('#kmpRun').disabled = true;
+  const { next } = computeNext(pat); renderKmpNext(pat);
+  const log = $('#kmpLog'); log.textContent = `模式串 ${pat} 的 next = [${next.slice(1).join(', ')}]（1 下标）`;
+  const speed = parseInt($('#kmpSpeed').value);
+  let i = 1, j = 1, cmp = 0;
+  const n = text.length, m = pat.length;
+  renderKmpRows(text, pat, { i, j, align: 0 });
+  while (i <= n && j <= m) {
+    const align = i - j;
+    if (j === 0) { i++; j++; logTo('#kmpLog', `j=0 → i 前进到 ${i}，j 重置为 1`); renderKmpRows(text, pat, { i, j, align: i - j }); await sleep(speed); continue; }
+    cmp++; $('#kmpCmp').textContent = cmp; $('#kmpI').textContent = i; $('#kmpJ').textContent = j;
+    if (text[i - 1] === pat[j - 1]) {
+      renderKmpRows(text, pat, { i, j, status: 'match', align });
+      logTo('#kmpLog', `比较 S[${i}]=${text[i - 1]} 与 P[${j}]=${pat[j - 1]} → 相等，i、j 同时 +1`);
+      i++; j++;
+    } else {
+      renderKmpRows(text, pat, { i, j, status: 'mismatch', align });
+      const nj = next[j];
+      logTo('#kmpLog', `比较 S[${i}]=${text[i - 1]} 与 P[${j}]=${pat[j - 1]} → 失配，j=next[${j}]=${nj}（i 保持 ${i} 不动）`);
+      j = nj;
+    }
+    $('#kmpI').textContent = i; $('#kmpJ').textContent = j;
+    await sleep(speed);
+  }
+  if (j > m) {
+    const start = i - m;
+    renderKmpRows(text, pat, { i: i - 1, j: m, align: start - 1, foundRange: [start, i - 1] });
+    $('#kmpRes').textContent = `✓ 匹配成功，起始位置 ${start}（共比较 ${cmp} 次）`;
+    logTo('#kmpLog', `✓ 匹配成功！模式串出现在主串第 ${start} 个位置，总共比较 ${cmp} 次。`);
+  } else {
+    renderKmpRows(text, pat, {});
+    $('#kmpRes').textContent = `✗ 匹配失败（共比较 ${cmp} 次）`;
+    logTo('#kmpLog', `✗ 匹配失败，主串已扫描完，共比较 ${cmp} 次。`);
+  }
+  kmpBusy = false; $('#kmpRun').disabled = false;
+};
+$('#kmpReset').onclick = () => {
+  if (kmpBusy) return;
+  $('#kmpRes').textContent = '未开始'; $('#kmpCmp').textContent = 0; $('#kmpI').textContent = 1; $('#kmpJ').textContent = 1;
+  const text = $('#kmpText').value.trim(), pat = $('#kmpPat').value.trim();
+  renderKmpRows(text, pat, {});
+  $('#kmpLog').textContent = 'next 已重新计算，点击"开始匹配"。';
+};
+// 输入变化时刷新 next 表
+['kmpText', 'kmpPat'].forEach(id => $('#' + id).addEventListener('change', () => {
+  if (kmpBusy) return;
+  const text = $('#kmpText').value.trim(), pat = $('#kmpPat').value.trim();
+  if (pat) { renderKmpNext(pat); renderKmpRows(text, pat, {}); }
+  $('#kmpLog').textContent = '输入已更新，next 表已重新计算。';
+}));
+renderKmpNext('ABABCABAB');
+renderKmpRows('ABABABCAABABCABAB', 'ABABCABAB', {});
+</script>
+</body>
+</html>

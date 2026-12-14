@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>树与二叉树 | 408 Notes</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="ds-tree">
+<header id="topbar"></header>
+<div class="container">
+  <div class="page-head">
+    <div class="crumb">数据结构 / 第五章 树与二叉树</div>
+    <h1>树与二叉树</h1>
+    <p>性质与遍历、线索二叉树、树与森林转换、BST / AVL、红黑树、B 树与 B+ 树、哈夫曼树。B 树、BST / AVL、哈夫曼均预置示例，打开即可增删改查。</p>
+  </div>
+  <section class="card chapter-map" aria-label="本章思维导图">
+    <h2>本章思维导图</h2>
+    <p class="cm-sub">点击节点查看该分支的考点提示，点击「进入本节详解」可跳到对应小节。</p>
+    <div id="chapterMap"></div>
+    <div class="mmap-detail" id="chapterMapDetail"></div>
+  </section>
+  <div class="with-toc">
+    <aside class="toc">
+      <b>本页目录</b>
+      <a href="#properties">1. 树与二叉树性质</a>
+      <a href="#traversal">2. 存储与四种遍历</a>
+      <a href="#thread">3. 线索二叉树</a>
+      <a href="#forest">4. 树、森林与并查集</a>
+      <a href="#bst">5. BST 与 AVL</a>
+      <a href="#rb">6. 红黑树</a>
+      <a href="#btree">7. B 树与 B+ 树</a>
+      <a href="#huffman">8. 哈夫曼树与编码</a>
+      <a href="#exam">9. 真题风格与自测</a>
+    </aside>
+    <div class="content">
+      <!-- ========== 1 ========== -->
+      <section id="properties">
+        <h2>1. 树与二叉树的性质</h2>
+        <div class="card">
+          <h3>1.1 树的基本性质</h3>
+          <ul>
+            <li>树中<strong>结点数 = 所有结点度数之和 + 1</strong>（这里度数 = 孩子个数；树有 n 个结点就有 n-1 条边）。</li>
+            <li>度为 m 的树：至少有一个结点的度为 m；m 叉树：每个结点的度 ≤ m，可以为空树。</li>
+            <li>度为 m 的树第 i 层最多 <code>m^(i-1)</code> 个结点；高度为 h 的 m 叉树最多 <code>(m^h-1)/(m-1)</code> 个结点。</li>
+            <li>高度为 h 的<strong>度为 m 的树</strong>最少有 <code>(h-1)m+1</code> 个结点（前 h-1 层每层挑一个结点挂满 m 个孩子，其余孩子是叶子）。</li>
+            <li>n 个结点的 m 叉树最小高度 <code>⌈log_m(n(m-1)+1)⌉</code>。</li>
+          </ul>
+          <div class="note blue"><b>统一记忆</b>：树 = 结点 + 分支（边）。边数 = 结点数 - 1；在“度”指孩子数的语境里，总度数（所有结点孩子数之和）= 边数 = n-1。408 题干常写“度为 3 的结点有 3 个……”，问叶子数，先列 <code>n = 3×3 + 2×2 + 1×x</code> 与 <code>n-1 = 3×3 + 2×2</code> 联立。</div>
+
+          <h3>1.2 二叉树的重要性质</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>性质</th><th>内容</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td>结点数关系</td><td>n₀ = n₂ + 1</td><td>叶子结点数 = 度为 2 的结点数 + 1（n₁ 不影响）</td></tr>
+              <tr><td>第 i 层最多</td><td>2^(i-1)（i ≥ 1）</td><td>根为第 1 层</td></tr>
+              <tr><td>高度 h 最多</td><td>2^h - 1</td><td>满二叉树时取到</td></tr>
+              <tr><td>n 个结点的完全二叉树高度</td><td>⌊log₂n⌋ + 1</td><td>也等于 ⌈log₂(n+1)⌉</td></tr>
+              <tr><td>完全二叉树编号</td><td>结点 i：双亲 ⌊i/2⌋，左孩子 2i，右孩子 2i+1</td><td>结点 i 有左孩子 ⇔ 2i ≤ n；有右孩子 ⇔ 2i+1 ≤ n</td></tr>
+              <tr><td>完全二叉树叶子数</td><td>n₀ = ⌈n/2⌉</td><td>n 为偶数 n₁=1；n 为奇数 n₁=0</td></tr>
+              <tr><td>度为 1 的结点数</td><td>完全二叉树中 n₁ ∈ {0,1}</td><td>n 偶数时 n₁=1，奇数时 n₁=0</td></tr>
+              <tr><td>非空二叉树链域空指针数</td><td>n+1 个空链域</td><td>2n 个指针域，用了 n-1 个 → n+1 个空，是线索化的基础</td></tr>
+            </tbody>
+          </table></div>
+          <div class="note">n₀ = n₂ + 1 的推导：结点总数 n = n₀+n₁+n₂；边数 n-1 = n₁+2n₂；两式相减得 n₀ = n₂+1。</div>
+
+          <details class="fold"><summary>真题风格例题：树的性质联立</summary><div class="fold-body">
+            <p><b>题</b>：一棵树中有 3 个度为 3 的结点、2 个度为 2 的结点，其余都是叶子结点，求叶子结点数。</p>
+            <p><b>解</b>：设叶子 x 个。总边数 = 9+4 = 13，所以结点数 n = 14。又 n = 3+2+x，故 x = 9。</p>
+          </div></details>
+          <details class="fold"><summary>真题风格例题：完全二叉树</summary><div class="fold-body">
+            <p><b>题</b>：一棵完全二叉树有 1000 个结点，求高度、叶子数，以及编号 500 的结点的孩子情况。</p>
+            <p><b>解</b>：高度 = ⌊log₂1000⌋+1 = 9+1 = 10；叶子数 = ⌈1000/2⌉ = 500；结点 500 的左孩子 1000 存在，右孩子 1001 &gt; 1000 不存在（度为 1）。</p>
+          </div></details>
+        </div>
+      </section>
+
+      <!-- ========== 2 ========== -->
+      <section id="traversal">
+        <h2>2. 二叉树的存储与遍历</h2>
+        <div class="card">
+          <h3>2.1 存储结构</h3>
+          <p><strong>顺序存储</strong>：用一组地址连续的存储单元，按完全二叉树的编号存结点（i 的左孩子 2i，右孩子 2i+1）。适合完全二叉树；一般二叉树会浪费空间。数组下标从 1 开始时 0 号单元空着或存长度。</p>
+          <p><strong>链式存储</strong>：<code>typedef struct BiTNode { ElemType data; struct BiTNode *lchild, *rchild; } BiTNode, *BiTree;</code> 三叉链表再加 <code>parent</code> 指针。n 个结点有 2n 个指针域，只用了 n-1 个，空 <code>n+1</code> 个。</p>
+
+          <h3>2.2 四种遍历（递归定义 + 非递归实现）</h3>
+          <ul>
+            <li><strong>先序</strong>：根 → 左 → 右。非递归：访问结点后入栈，再压右孩子、压左孩子（保证左先出）。</li>
+            <li><strong>中序</strong>：左 → 根 → 右。非递归：一路向左压栈，弹出时访问，再转向右子树（401 真题代码常考）。</li>
+            <li><strong>后序</strong>：左 → 右 → 根。非递归可用“根右左”逆序或用 last 指针记录最近访问的结点。</li>
+            <li><strong>层序</strong>：用队列，根入队；每次出队一个结点，访问后把非空左、右孩子依次入队。</li>
+          </ul>
+          <p>每个结点访问一次，时间 <code>O(n)</code>；递归栈/显式栈/队列空间最坏 <code>O(n)</code>（链表型树），最好 <code>O(log n)</code>（平衡树），层序队列空间 <code>O(宽度)</code> 最坏 O(n)。</p>
+
+          <div class="lab">
+            <div class="lab-head">交互：四种遍历动画 <span class="tag">点一下看访问顺序</span></div>
+            <p class="small">固定二叉树：A(B(D(G),E), C(F,H(I)))。下面按钮会按遍历顺序逐个点亮结点，输出队列实时追加。</p>
+            <div class="viz"><svg id="travSvg" viewBox="0 0 720 300" width="720" height="300"></svg></div>
+            <div class="controls">
+              <button class="btn primary" data-trav="pre">先序遍历</button>
+              <button class="btn primary" data-trav="in">中序遍历</button>
+              <button class="btn primary" data-trav="post">后序遍历</button>
+              <button class="btn primary" data-trav="level">层序遍历</button>
+              <button class="btn ghost" id="travReset">重置</button>
+              <label>速度 <select id="travSpeed"><option value="800">慢</option><option value="450" selected>中</option><option value="180">快</option></select></label>
+            </div>
+            <div class="readout"><span class="chip" id="travStatus">未开始</span></div>
+            <div class="cells" id="travOut" style="min-height:40px"></div>
+            <div class="log" id="travLog">点击任意遍历按钮。先序：根左右；中序：左根右；后序：左右根；层序：按队列逐层。</div>
+          </div>
+
+          <h3>2.3 由遍历序列确定二叉树</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>给定序列</th><th>能否唯一确定</th><th>方法</th></tr></thead>
+            <tbody>
+              <tr><td>先序 + 中序</td><td>能</td><td>先序第一个是根；在中序中划分左右子树；递归</td></tr>
+              <tr><td>后序 + 中序</td><td>能</td><td>后序最后一个是根；在中序中划分左右；递归</td></tr>
+              <tr><td>层序 + 中序</td><td>能</td><td>层序第一个是根；中序划分左右；层序按左右子树分组递归</td></tr>
+              <tr><td>先序 + 后序</td><td>不能（除非满二叉树）</td><td>先序第二个是左子树的根，但无法区分它何时属于左子树还是右子树（如 A 只有一个孩子时）</td></tr>
+            </tbody>
+          </table></div>
+
+          <div class="lab">
+            <div class="lab-head">交互：由“先序 + 中序”还原二叉树 <span class="tag">自动画树并输出后序</span></div>
+            <div class="controls">
+              <label>先序 <input type="text" id="preInput" value="ABDGECFHI" style="width:150px"></label>
+              <label>中序 <input type="text" id="inInput" value="GDBEAFCIH" style="width:150px"></label>
+              <button class="btn primary" id="buildTreeBtn">还原二叉树</button>
+              <span class="small">用字符表示结点，A-Z/a-z/数字均可</span>
+            </div>
+            <div class="viz"><svg id="builtSvg" viewBox="0 0 400 120" width="400" height="120"></svg></div>
+            <div class="readout" id="buildInfo"><span class="chip">等待构建</span></div>
+            <div class="log" id="buildLog">默认先序 ABDGECFHI、中序 GDBEAFCIH。可以改序列（先序必须与中序含相同字符且各不重复），页面会自动画出二叉树。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 3 ========== -->
+      <section id="thread">
+        <h2>3. 线索二叉树</h2>
+        <div class="card">
+          <h3>3.1 为什么需要线索化</h3>
+          <p>n 个结点的二叉链表有 <strong>n+1 个空指针域</strong>。线索二叉树用这些空链域存放该结点在某种遍历次序下的<strong>前驱</strong>和<strong>后继</strong>：</p>
+          <ul>
+            <li><code>ltag=0</code>：lchild 指向左孩子；<code>ltag=1</code>：lchild 指向前驱（线索）。</li>
+            <li><code>rtag=0</code>：rchild 指向右孩子；<code>rtag=1</code>：rchild 指向后继（线索）。</li>
+          </ul>
+          <p>线索化后，寻找遍历序列中的前驱/后继可以不用递归、不用栈（但仍需要线索标志；先序线索树求前驱、后序线索树求后继可能仍需辅助）。408 常考：给定中序线索二叉树，求某结点的前驱/后继，或填写 tlag/线索指向。</p>
+
+          <div class="grid2">
+            <div class="viz" style="padding:12px">
+              <div class="small" style="text-align:center;margin-bottom:4px">中序线索二叉树示例（虚线 = 线索，实线 = 孩子）</div>
+              <svg viewBox="0 0 560 260" width="100%" style="max-width:560px">
+                <defs>
+                  <marker id="arrw" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="var(--accent2)"/></marker>
+                </defs>
+                <line x1="280" y1="40" x2="160" y2="105" stroke="var(--accent)" stroke-width="2"/>
+                <line x1="280" y1="40" x2="400" y2="105" stroke="var(--accent)" stroke-width="2"/>
+                <line x1="160" y1="105" x2="90" y2="170" stroke="var(--accent)" stroke-width="2"/>
+                <line x1="160" y1="105" x2="230" y2="170" stroke="var(--accent)" stroke-width="2"/>
+                <!-- 线索：D 后继 B；E 前驱 B、后继 A；C 前驱 A -->
+                <path d="M 105 185 Q 120 240 150 130" fill="none" stroke="var(--accent2)" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrw)"/>
+                <path d="M 215 170 L 165 128" fill="none" stroke="var(--accent2)" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrw)"/>
+                <path d="M 240 155 Q 320 190 280 72" fill="none" stroke="var(--accent2)" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrw)"/>
+                <path d="M 385 95 Q 360 60 300 52" fill="none" stroke="var(--accent2)" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrw)"/>
+                <g font-size="15" font-weight="700" text-anchor="middle">
+                  <circle cx="280" cy="40" r="20" fill="var(--panel2)" stroke="var(--accent)" stroke-width="2"/><text x="280" y="45" fill="var(--text)">A</text>
+                  <circle cx="160" cy="105" r="20" fill="var(--panel2)" stroke="var(--accent)" stroke-width="2"/><text x="160" y="110" fill="var(--text)">B</text>
+                  <circle cx="400" cy="105" r="20" fill="var(--panel2)" stroke="var(--accent)" stroke-width="2"/><text x="400" y="110" fill="var(--text)">C</text>
+                  <circle cx="90" cy="175" r="20" fill="var(--panel2)" stroke="var(--accent)" stroke-width="2"/><text x="90" y="180" fill="var(--text)">D</text>
+                  <circle cx="230" cy="175" r="20" fill="var(--panel2)" stroke="var(--accent)" stroke-width="2"/><text x="230" y="180" fill="var(--text)">E</text>
+                </g>
+                <text x="30" y="235" fill="var(--muted)" font-size="13">中序：D B E A C；D.r→B，E.l→B，E.r→A，C.l→A；其余空线索指向 NULL</text>
+              </svg>
+            </div>
+            <div>
+              <div class="table-wrap"><table class="tbl-compact">
+                <thead><tr><th>结点</th><th>ltag</th><th>lchild</th><th>rtag</th><th>rchild</th></tr></thead>
+                <tbody>
+                  <tr><td>A</td><td>0</td><td>B</td><td>0</td><td>C</td></tr>
+                  <tr><td>B</td><td>0</td><td>D</td><td>0</td><td>E</td></tr>
+                  <tr><td>C</td><td>1</td><td>A（前驱）</td><td>1</td><td>NULL</td></tr>
+                  <tr><td>D</td><td>1</td><td>NULL</td><td>1</td><td>B（后继）</td></tr>
+                  <tr><td>E</td><td>1</td><td>B（前驱）</td><td>1</td><td>A（后继）</td></tr>
+                </tbody>
+              </table></div>
+              <p class="small">中序线索树中：若 <code>rtag=1</code>，则 <code>rchild</code> 直接指向后继；否则后继是右子树中最左下的结点。若 <code>ltag=1</code>，则 <code>lchild</code> 直接指向前驱；否则前驱是左子树中最右下的结点。</p>
+            </div>
+          </div>
+          <div class="note">先序线索树：找后继——若 <code>rtag=1</code> 直接取 rchild；否则有左孩子时后继是左孩子，没有左孩子时后继是右孩子。找前驱一般需要借助三叉链表或遍历。后序线索树：找前驱类似，找后继需要父指针。408 选择题偏爱考“中序线索树找前驱后继”。</div>
+        </div>
+      </section>
+
+      <!-- ========== 4 ========== -->
+      <section id="forest">
+        <h2>4. 树、森林与二叉树的转换 · 并查集</h2>
+        <div class="card">
+          <h3>4.1 孩子兄弟表示法（左孩子右兄弟）</h3>
+          <p>树的存储方式有：双亲表示法（parent 数组）、孩子表示法（孩子链表）、<strong>孩子兄弟表示法</strong>（lchild 指第一个孩子，rchild 指下一个兄弟）。孩子兄弟表示法把一棵树唯一地转换成二叉树。</p>
+          <ul>
+            <li><strong>树 → 二叉树</strong>：每个结点的第一个孩子作为左孩子，其余孩子依次作为前一个孩子的右孩子。树的根若没有兄弟，则转换后二叉树的根右指针为空。</li>
+            <li><strong>森林 → 二叉树</strong>：把每棵树的根用右孩子串起来（第一棵树的根作二叉树根，其余树的根依次是前一个根的右孩子）。</li>
+            <li><strong>二叉树 → 树/森林</strong>：左孩子是原树中的第一个孩子，右孩子是兄弟；逆过程。</li>
+          </ul>
+          <div class="table-wrap"><table>
+            <thead><tr><th>树的遍历</th><th>对应二叉树的遍历</th></tr></thead>
+            <tbody>
+              <tr><td>树的先根遍历</td><td>二叉树的先序遍历</td></tr>
+              <tr><td>树的后根遍历</td><td>二叉树的中序遍历</td></tr>
+              <tr><td>森林的先序遍历</td><td>二叉树的先序遍历</td></tr>
+              <tr><td>森林的中序遍历（=各树后根）</td><td>二叉树的中序遍历</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>4.2 并查集（Disjoint Set Union）</h3>
+          <p>用一棵树（双亲表示法）表示集合：<code>parent[x]</code> 指向双亲，根结点的 parent 指向自己。两个操作：</p>
+          <ul>
+            <li><strong>Find</strong>：沿 parent 一直走到根，返回集合代表。可以<strong>路径压缩</strong>：把查找路径上所有结点的 parent 直接挂到根。</li>
+            <li><strong>Union</strong>：分别 Find 两个根，把一棵树的根挂到另一棵的根下。为避免树变高，用<strong>按大小合并</strong>（或按秩），把小的并到大的。</li>
+          </ul>
+          <p>均摊时间复杂度 <code>O(α(n))</code>（反阿克曼函数，近似常数），单次 Find 最坏 O(n)（未压缩的链）。应用：Kruskal 判环、等价类划分、连通分量维护。</p>
+
+          <div class="lab">
+            <div class="lab-head">交互：并查集 find / union <span class="tag">路径压缩 + 按大小合并</span></div>
+            <div class="controls">
+              <label>Union <input type="number" id="ufA" value="2" min="0" max="9" style="width:60px"> 与 <input type="number" id="ufB" value="5" min="0" max="9" style="width:60px"></label>
+              <button class="btn primary" id="ufUnion">合并</button>
+              <label>Find <input type="number" id="ufFindVal" value="2" min="0" max="9" style="width:60px"></label>
+              <button class="btn warm" id="ufFind">查找（压缩）</button>
+              <button class="btn ghost" id="ufReset">重置</button>
+            </div>
+            <div class="cells" id="ufCells" style="padding-top:18px"></div>
+            <div class="log" id="ufLog">每个格子显示 "结点→双亲"。根结点的双亲是自己。初始 10 个孤立集合。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 5 ========== -->
+      <section id="bst">
+        <h2>5. 二叉排序树（BST）与平衡二叉树（AVL）</h2>
+        <div class="card">
+          <h3>5.1 二叉排序树</h3>
+          <p>定义：左子树所有结点值 &lt; 根 &lt; 右子树所有结点值，且左右子树也是 BST。特点：<strong>中序遍历得到递增有序序列</strong>。</p>
+          <ul>
+            <li>查找：从根开始比较，小往左、大往右；成功/失败路径上的比较次数 ≤ 树高。</li>
+            <li>插入：按查找失败的位置插入新结点作为叶子。</li>
+            <li>删除：① 叶子直接删；② 只有一个孩子，用孩子顶替；③ 有两个孩子，用<strong>中序前驱或中序后继</strong>替换该结点的值，然后删除那个前驱/后继（它至多有一个孩子）。</li>
+            <li>复杂度：查找/插入/删除平均 <code>O(log n)</code>，最坏 <code>O(n)</code>（按有序序列插入退化为单支树）。ASL 与树的形状有关。</li>
+          </ul>
+
+          <h3>5.2 平衡二叉树 AVL</h3>
+          <p>任一结点左右子树高度差（平衡因子 BF = 左高 − 右高）绝对值 ≤ 1。查找、插入、删除最坏都是 <code>O(log n)</code>，树高保持 O(log n)。</p>
+          <div class="grid2">
+            <div class="proto-card"><h4>四种旋转</h4>
+              <ul class="small">
+                <li><strong>LL 型</strong>（根的左孩子的左子树插入导致失衡）→ 对根<strong>右旋</strong>一次。</li>
+                <li><strong>RR 型</strong>（右孩子的右子树）→ 对根<strong>左旋</strong>一次。</li>
+                <li><strong>LR 型</strong>（左孩子的右子树）→ 先对左孩子左旋，再对根右旋。</li>
+                <li><strong>RL 型</strong>（右孩子的左子树）→ 先对右孩子右旋，再对根左旋。</li>
+              </ul>
+            </div>
+            <div class="proto-card"><h4>高度为 h 的 AVL 最少结点数</h4>
+              <p class="small">N(0)=0，N(1)=1，N(2)=2，<code>N(h)=N(h-1)+N(h-2)+1</code>。序列：0,1,2,4,7,12,20,33,54,88…（h 从 1 开始：1,2,4,7,12…）。<strong>插入时最多一次旋转（单旋或双旋）</strong>；删除可能沿路径连续调整，最多 O(log n) 次旋转。</p>
+            </div>
+          </div>
+
+          <div class="lab">
+            <div class="lab-head">交互：BST / AVL 增删改查 <span class="tag">已预置示例，AVL 自动旋转并显示旋转类型</span></div>
+            <div class="controls">
+              <label>模式 <select id="bstMode"><option value="bst">二叉排序树 BST</option><option value="avl">平衡二叉树 AVL</option></select></label>
+              <label>关键字 <input type="number" id="bstVal" value="15" style="width:76px"></label>
+              <label>新值 <input type="number" id="bstNewVal" value="55" style="width:76px"></label>
+              <button class="btn primary" id="bstInsert">插入</button>
+              <button class="btn danger" id="bstDelete">删除</button>
+              <button class="btn warm" id="bstSearch">查找</button>
+              <button class="btn" id="bstUpdate">修改</button>
+              <button class="btn ghost" id="bstReset">重置示例</button>
+              <button class="btn ghost" id="bstSample">清空当前树</button>
+            </div>
+            <div class="viz"><svg id="bstSvg" viewBox="0 0 500 160" width="500" height="160"></svg></div>
+            <div class="readout"><span class="chip">模式：<b id="bstModeInfo">BST</b></span><span class="chip">结点数：<b id="bstCount">0</b></span><span class="chip">树高：<b id="bstHeight">0</b></span></div>
+            <div class="log" id="bstLog">已预置示例：BST 含 50,30,70,20,40,60,80；AVL 含 45,24,53,12,37,93,10,20。可直接插入、删除、查找、修改，或切换模式观察同一关键字的树形差异。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 6 ========== -->
+      <section id="rb">
+        <h2>6. 红黑树</h2>
+        <div class="card">
+          <p>红黑树是一种自平衡二叉查找树，结点非红即黑，通过颜色约束保证最长路径不超过最短路径的 2 倍。408 主要考性质、黑高、插入调整（旋转次数）、与 AVL 的对比。</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>红黑树 5 条性质</th><th>要点</th></tr></thead>
+            <tbody>
+              <tr><td>① 结点非红即黑</td><td>每个结点着色红或黑</td></tr>
+              <tr><td>② 根结点是黑色</td><td>空树时根为 NIL（黑）</td></tr>
+              <tr><td>③ 叶子结点（NIL）是黑色</td><td>把空指针视为黑色叶结点</td></tr>
+              <tr><td>④ 红结点的两个孩子都是黑色</td><td>不存在连续两个红结点（红结点的父也必黑）</td></tr>
+              <tr><td>⑤ 任一结点到其所有叶子的路径上黑结点数相同</td><td>定义黑高 bh(x)（不含 x 本身）；树高 ≤ 2·bh</td></tr>
+            </tbody>
+          </table></div>
+          <ul>
+            <li><strong>黑高为 bh 的红黑树</strong>：内部结点数至少 <code>2^bh - 1</code>（全黑满树）；树高 ≤ 2·bh。</li>
+            <li><strong>查找/插入/删除时间</strong>均为 <code>O(log n)</code>（最坏）。</li>
+            <li><strong>插入调整</strong>：新结点先染红；若父红则看叔父颜色：叔红 → 父叔染黑、祖父染红并上移；叔黑 → 旋转（LL/RR 单旋、LR/RL 双旋）并交换颜色。插入最多 <strong>2 次旋转</strong>。</li>
+            <li><strong>删除调整</strong>：情况更多（兄弟红黑、兄弟孩子颜色），删除最多 <strong>3 次旋转</strong>。</li>
+            <li><strong>AVL vs 红黑树</strong>：AVL 更严格平衡，查找更快，但插入删除旋转更多；红黑树平衡稍松，插入删除调整少，适合频繁增删（如 STL map/set、Linux 内核）。</li>
+          </ul>
+          <div class="note">记法：红黑树保证“最长路径 ≤ 2×最短路径”，所以树高 O(log n)；这个结论和性质 ⑤ 常一起考选择题。</div>
+        </div>
+      </section>
+
+      <!-- ========== 7 ========== -->
+      <section id="btree">
+        <h2>7. B 树与 B+ 树</h2>
+        <div class="card">
+          <h3>7.1 m 阶 B 树定义</h3>
+          <ul>
+            <li>每个结点最多有 <strong>m 个孩子</strong>，最多 <strong>m-1 个关键字</strong>。</li>
+            <li>每个非根结点至少有 <strong>⌈m/2⌉-1 个关键字</strong>；每个非根非叶结点至少有 <strong>⌈m/2⌉ 个孩子</strong>。根结点若不是叶子，至少有 2 个孩子（1 个关键字）。</li>
+            <li>有 k 个孩子的结点恰有 k-1 个关键字，关键字按升序排列，孩子指针夹在关键字之间。</li>
+            <li>所有叶结点（失败结点）在同一层；B 树是平衡的。</li>
+          </ul>
+          <div class="note blue"><b>高度与关键字数的范围</b>：本页约定高度 h 只数实际存放关键字的结点层（根为第 1 层，失败结点不计入；若题目把失败结点也算一层，则高度再加 1）。n 个关键字时：最少关键字 <code>n ≥ 2·⌈m/2⌉^(h-1) - 1</code>；最多关键字 <code>n ≤ m^h - 1</code>。所以 <code>log_m(n+1) ≤ h ≤ log_{⌈m/2⌉}((n+1)/2)+1</code>。408 计算时先看清题目对高度的约定，或直接按层画出最少/最多结点数验证。</div>
+
+          <h3>7.2 B 树的插入与删除</h3>
+          <p><strong>插入</strong>：按查找路径插到最底层（叶结点层）；若该结点关键字数超过 m-1，则<strong>分裂</strong>：把中间关键字 ⌈m/2⌉ 位置的关键字上移到父结点，左右两部分分成两个结点。可能连锁分裂到根，根分裂时树高加 1。</p>
+          <p><strong>删除</strong>：① 若删除的是非叶结点关键字，先用其直接前驱或后继（在相邻叶结点中）替换，转化为删除叶结点中的关键字；② 删除后若叶结点关键字数仍 ≥ ⌈m/2⌉-1，结束；③ 少于下限则向兄弟<strong>借</strong>（父关键字下来、兄弟关键字上去），若兄弟也不够则和兄弟及父结点中的关键字<strong>合并</strong>，可能连锁到根；根的关键字被合并完则树高减 1。</p>
+
+          <div class="lab">
+            <div class="lab-head">交互：B 树增删改查 <span class="tag">默认已按 10,20,30,40,5,7,8,9 建好 4 阶 B 树</span></div>
+            <div class="controls">
+              <label>阶 m <select id="btM"><option value="3">3 阶</option><option value="4" selected>4 阶</option><option value="5">5 阶</option></select></label>
+              <label>关键字 <input type="number" id="btVal" value="15" style="width:76px"></label>
+              <label>新值 <input type="number" id="btNewVal" value="16" style="width:76px"></label>
+              <button class="btn primary" id="btInsert">插入</button>
+              <button class="btn danger" id="btDelete">删除</button>
+              <button class="btn warm" id="btSearch">查找</button>
+              <button class="btn" id="btUpdate">修改</button>
+              <button class="btn ghost" id="btSample">重置示例</button>
+              <button class="btn ghost" id="btReset">清空</button>
+            </div>
+            <div class="viz"><svg id="btSvg" viewBox="0 0 600 160" width="600" height="160"></svg></div>
+            <div class="readout"><span class="chip">结点数：<b id="btNodes">0</b></span><span class="chip">关键字数：<b id="btKeys">0</b></span><span class="chip">树高：<b id="btHeight">0</b></span></div>
+            <div class="log" id="btLog">已预置 4 阶 B 树：根 [7, 20]，孩子 [5]、[8, 9, 10]、[30, 40]。关键字输入框用于查找/删除/修改旧值，新值输入框用于修改；插入溢出会自动分裂，删除不足会借位或合并。</div>
+          </div>
+
+          <details class="fold"><summary>图解例：4 阶 B 树插入 10, 20, 30, 40, 5, 7, 8, 9</summary><div class="fold-body">
+            <p>插入 10,20,30 后根结点是 <code>[10,20,30]</code>（满，3 个关键字）。插入 40：根变 <code>[10,20,30,40]</code> 溢出，4 个关键字中间取第 2 个 20（⌈m/2⌉=2）上移 → 根 <code>[20]</code>，左孩子 <code>[10]</code>，右孩子 <code>[30,40]</code>。</p>
+            <p>插入 5 → 到 <code>[10]</code> 变 <code>[5,10]</code>；插入 7 → <code>[5,7,10]</code>；插入 8 → <code>[5,7,8,10]</code> 溢出，中间关键字 7 上移 → 根 <code>[7,20]</code>，孩子 <code>[5]</code>、<code>[8,10]</code>、<code>[30,40]</code>。插入 9 → <code>[8,9,10]</code>，未溢出。</p>
+            <p>最终结构：根 <code>[7,20]</code>；孩子：<code>[5]</code>、<code>[8,9,10]</code>、<code>[30,40]</code>。可在上面交互中逐步验证。</p>
+          </div></details>
+
+          <h3>7.3 B+ 树及其与 B 树的区别</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>对比</th><th>B 树</th><th>B+ 树</th></tr></thead>
+            <tbody>
+              <tr><td>关键字与孩子</td><td>n 个关键字对应 n+1 个孩子（若内部结点）</td><td>n 个关键字对应 n 个孩子；内部结点的关键字是子树中最大/最小关键字的副本</td></tr>
+              <tr><td>数据位置</td><td>每个结点的关键字都携带数据（或指向记录）</td><td>只有叶结点存数据/指针，内部结点只做索引</td></tr>
+              <tr><td>叶结点</td><td>失败结点（不存信息）</td><td>所有关键字都出现在叶结点，叶结点按关键字顺序链接成链表</td></tr>
+              <tr><td>查找</td><td>可能在内部结点命中，可能到叶</td><td>无论成功失败都要走到叶结点（路径长度稳定）</td></tr>
+              <tr><td>范围查询/顺序访问</td><td>需中序遍历回溯</td><td>叶链表直接顺序扫描，效率高</td></tr>
+              <tr><td>应用</td><td>文件系统/数据库索引</td><td>关系数据库、文件系统索引（MySQL InnoDB、NTFS 等）</td></tr>
+            </tbody>
+          </table></div>
+          <p>m 阶 B+ 树：每个结点最多 m 个孩子；非根内部结点至少 ⌈m/2⌉ 个孩子；叶结点至少 ⌈m/2⌉ 个关键字（根叶可较少）；高度与 B 树同类估算。</p>
+        </div>
+      </section>
+
+      <!-- ========== 8 ========== -->
+      <section id="huffman">
+        <h2>8. 哈夫曼树与哈夫曼编码</h2>
+        <div class="card">
+          <p><strong>带权路径长度 WPL</strong> = Σ(叶子权值 × 叶子到根的路径长度)。给定 n 个权值，WPL 最小的二叉树叫<strong>哈夫曼树（最优二叉树）</strong>。</p>
+          <ul>
+            <li>构造：每次选两个权值最小的结点合并为新结点（权值相加），反复直到剩一棵树。n 个叶子 → 共 <code>2n-1</code> 个结点，<strong>没有度为 1 的结点</strong>。</li>
+            <li>哈夫曼树不唯一（相同权值可选不同两个、左右子树可交换），但 <strong>WPL 唯一</strong>。</li>
+            <li><strong>哈夫曼编码</strong>：左分支标 0、右分支标 1（左右可交换）；它是<strong>前缀编码</strong>，任一编码都不是另一编码的前缀，解码无歧义。WPL 也等于编码总长度。</li>
+            <li>构造可以用<strong>小根堆</strong>每次取两个最小结点，时间 O(n log n)；若用有序队列两次取最小可做到 O(n log n)（两个队列）。</li>
+          </ul>
+
+          <div class="lab">
+            <div class="lab-head">交互：哈夫曼树与编码（已预置构建结果） <span class="tag">可重播贪心合并过程</span></div>
+            <div class="controls">
+              <label>权值 <input type="text" id="huffWeights" value="5,29,7,8,14,23,3,11" style="width:250px"></label>
+              <button class="btn primary" id="huffRun">重新构建（动画）</button>
+              <button class="btn ghost" id="huffReset">重置示例</button>
+            </div>
+            <div class="cells" id="huffForest" style="min-height:44px"></div>
+            <div class="viz"><svg id="huffSvg" viewBox="0 0 400 120" width="400" height="120"></svg></div>
+            <div id="huffCodes"></div>
+            <div class="log" id="huffLog"></div>
+          </div>
+
+          <details class="fold"><summary>真题风格例题：WPL 与编码长度</summary><div class="fold-body">
+            <p><b>题</b>：权值 {3,5,7,8,11,14,23,29} 构造哈夫曼树，求 WPL、每个字符的编码长度。</p>
+            <p><b>合并过程</b>：3+5=8；7+8=15；8+11=19；14+15=29；19+23=42；29+29=58；42+58=100（每次合并的新权值累加：8+15+19+29+42+58+100 = 271）。</p>
+            <p><b>WPL = 271</b>。页面实现得到的一组编码为：3→0000、5→0001、11→001、23→01、29→10、14→110、7→1110、8→1111（长度分别为 4,4,3,2,2,3,4,4）。因为相同权值的合并选择、左右子树放置都可能不同，所以具体编码不唯一，但 WPL 与总编码长度相同。</p>
+            <p class="small">校验：Σ权值×编码长度 = 3×4 + 5×4 + 7×4 + 8×4 + 11×3 + 14×3 + 23×2 + 29×2 = 12+20+28+32+33+42+46+58 = <b>271</b>，与合并过程累加结果一致。手算时一定要先画出树再乘深度。</p>
+          </div></details>
+        </div>
+      </section>
+
+      <!-- ========== 9 ========== -->
+      <section id="exam">
+        <h2>9. 真题风格例题与自测</h2>
+        <div class="card">
+          <details class="fold"><summary>例 1：已知先序、中序求后序</summary><div class="fold-body">
+            <p>先序 ABDGECFHI，中序 GDBEAFCIH。根 A 划分左子树中序 GDBE、右子树中序 FCIH。左子树先序 BDGE → 根 B，左 D（含 G）、右 E；右子树先序 CFHI → 根 C，左 F、右 HI（先序 H I，中序 I H → H 的左孩子 I）。后序 = <b>GDEBFIHCA</b>。</p>
+          </div></details>
+          <details class="fold"><summary>例 2：B 树高度范围</summary><div class="fold-body">
+            <p>一棵 5 阶 B 树含 100 个关键字，求高度 h 的可能范围（按本页约定：根为第 1 层，失败结点不计入高度；若把失败结点也算一层，答案整体加 1）。</p>
+            <p>m=5，⌈m/2⌉=3。最少关键字满足 n ≥ 2·3^(h-1)-1：h=4 时 2·27-1=53 ≤ 100；h=5 时 2·81-1=161 &gt; 100，所以 h ≤ 4。最多关键字 n ≤ 5^h-1：h=2 时 24 &lt;100；h=3 时 124 ≥ 100，所以 h ≥ 3。答：h ∈ {3,4}。</p>
+          </div></details>
+          <details class="fold"><summary>例 3：AVL 最少结点数</summary><div class="fold-body">
+            <p>高度为 5 的平衡二叉树最少有多少个结点？N(1)=1，N(2)=2，N(3)=N(2)+N(1)+1=4，N(4)=4+2+1=7，N(5)=7+4+1=12。答：12 个。</p>
+          </div></details>
+
+          <h3>自测</h3>
+          <div class="quiz" data-answer="B">
+            <div class="q">1. 一棵完全二叉树有 100 个结点，叶子结点个数是？</div>
+            <div class="opts"><button class="opt" data-k="A">A. 49</button><button class="opt" data-k="B">B. 50</button><button class="opt" data-k="C">C. 51</button><button class="opt" data-k="D">D. 100</button></div>
+            <div class="explain">n₀=⌈n/2⌉=50；n=100 为偶数，度为 1 的结点有 1 个，n₂=n₀-1=49，49+1+50=100。</div>
+          </div>
+          <div class="quiz" data-answer="C">
+            <div class="q">2. 已知先序 ABDGECFHI、中序 GDBEAFCIH，后序遍历序列是？</div>
+            <div class="opts"><button class="opt" data-k="A">A. GDBEFIHCA</button><button class="opt" data-k="B">B. GDGEBFIHC</button><button class="opt" data-k="C">C. GDEBFIHCA</button><button class="opt" data-k="D">D. GDEBIFHCA</button></div>
+            <div class="explain">根 A；左子树 B(D(G),E) 后序 GDEB；右子树 C(F,H(I)) 后序 FIH C；合起来 GDEBFIHCA。</div>
+          </div>
+          <div class="quiz" data-answer="C">
+            <div class="q">3. 高度为 5 的 AVL 树最少结点数是？</div>
+            <div class="opts"><button class="opt" data-k="A">A. 10</button><button class="opt" data-k="B">B. 11</button><button class="opt" data-k="C">C. 12</button><button class="opt" data-k="D">D. 15</button></div>
+            <div class="explain">N(h)=N(h-1)+N(h-2)+1，N(1)=1,N(2)=2 → N(3)=4,N(4)=7,N(5)=12。</div>
+          </div>
+          <div class="quiz" data-answer="B">
+            <div class="q">4. 4 阶 B 树中，除根结点外每个结点关键字个数至少是？</div>
+            <div class="opts"><button class="opt" data-k="A">A. 0</button><button class="opt" data-k="B">B. 1</button><button class="opt" data-k="C">C. 2</button><button class="opt" data-k="D">D. 3</button></div>
+            <div class="explain">非根非叶结点至少有 ⌈m/2⌉=2 个孩子，所以至少 1 个关键字；最多 m-1=3 个。</div>
+          </div>
+          <div class="quiz" data-answer="D">
+            <div class="q">5. 关于哈夫曼树，下列说法错误的是？</div>
+            <div class="opts"><button class="opt" data-k="A">A. 哈夫曼树不存在度为 1 的结点</button><button class="opt" data-k="B">B. 哈夫曼编码是前缀编码</button><button class="opt" data-k="C">C. n 个叶子的哈夫曼树共有 2n-1 个结点</button><button class="opt" data-k="D">D. 给定权值的哈夫曼树是唯一的</button></div>
+            <div class="explain">相同权值取哪两个、左右子树如何放都不影响 WPL，所以树不唯一，但 WPL 唯一。</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<footer id="sitefoot"></footer>
+<script src="assets/common.js"></script>
+<script>
+const { $, $$, sleep, svgEl } = Site;
+const logTo = (el, msg) => { const d = $(el); d.textContent += '\n' + msg; d.scrollTop = d.scrollHeight; };
+
+/* ===== 本章思维导图 ===== */
+Site.chapterMap($('#chapterMap'), {
+  t: '树与二叉树',
+  d: '树这一章选择题、大题都爱考：性质计算、遍历、BST / AVL 旋转、B 树与哈夫曼编码。',
+  c: [
+    { t: '树与二叉树', href: 'ds-tree.html#properties', d: '树的性质、二叉树性质、顺序/链式存储、四种遍历与由序列还原。', c: [
+      { t: '性质与存储', d: 'n0=n2+1；完全二叉树高度 ⌊log2 n⌋+1、编号关系、空链域 n+1 个。', href: 'ds-tree.html#properties' },
+      { t: '遍历与还原', d: '先序/中序/后序/层序；先序+中序、后序+中序、层序+中序可唯一还原，先序+后序不能。', href: 'ds-tree.html#traversal' }
+    ] },
+    { t: '线索与转换', href: 'ds-tree.html#thread', d: '线索二叉树利用空链域存前驱后继；树、森林与二叉树用孩子兄弟表示法转换；并查集。', c: [
+      { t: '线索二叉树', d: 'ltag/rtag：0 表示孩子、1 表示线索；中序线索树找前驱后继最常考。', href: 'ds-tree.html#thread' },
+      { t: '树森林与并查集', d: '左孩子右兄弟；树的先根=二叉树先序，树的后根=二叉树中序；并查集路径压缩+按大小合并。', href: 'ds-tree.html#forest' }
+    ] },
+    { t: '查找树', href: 'ds-tree.html#bst', d: 'BST、AVL 与红黑树；插入删除和旋转是算法题与选择题重点。', c: [
+      { t: 'BST 与 AVL', d: '中序有序；AVL 平衡因子绝对值 ≤1，LL/RR/LR/RL 旋转；高度 h 最少结点递推。', href: 'ds-tree.html#bst' },
+      { t: '红黑树', d: '五条性质、黑高、树高 ≤ 2·bh；插入最多 2 次旋转、删除最多 3 次；与 AVL 对比。', href: 'ds-tree.html#rb' }
+    ] },
+    { t: '多路树与编码', href: 'ds-tree.html#btree', d: 'B 树/B+ 树的结构与增删分裂合并；哈夫曼树与最优前缀编码。', c: [
+      { t: 'B 树与 B+ 树', d: 'm 阶：最多 m 个孩子、m-1 个关键字；非根至少 ⌈m/2⌉-1 个关键字；插入分裂、删除借位合并。', href: 'ds-tree.html#btree' },
+      { t: '哈夫曼树与编码', d: '每次合并两个最小权值；WPL 最小；n 个叶子共 2n-1 个结点；编码是前缀码。', href: 'ds-tree.html#huffman' }
+    ] }
+  ]
+}, $('#chapterMapDetail'));
+
+/* ================= 遍历动画 ================= */
+const NODES = ['A','B','C','D','E','F','G','H','I'];
+const T = { A:['B','C'], B:['D','E'], C:['F','H'], D:['G',null], E:[null,null], F:[null,null], G:[null,null], H:['I',null], I:[null,null] };
+const TP = { A:[360,36], B:[210,106], C:[510,106], D:[120,176], E:[300,176], F:[450,176], G:[70,246], H:[620,176], I:[570,246] };
+const ORDERS = {
+  pre: ['A','B','D','G','E','C','F','H','I'],
+  in: ['G','D','B','E','A','F','C','I','H'],
+  post: ['G','D','E','B','F','I','H','C','A'],
+  level: ['A','B','C','D','E','F','H','G','I'],
+};
+const ORD_NAMES = { pre:'先序', in:'中序', post:'后序', level:'层序' };
+let travRun = 0;
+function drawTrav(visited, cur, out) {
+  const svg = $('#travSvg'); svg.innerHTML = '';
+  const W = 720, H = 300;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
+  for (const n of NODES) {
+    const [l, r] = T[n];
+    for (const c of [l, r]) if (c) svg.appendChild(svgEl('line', { x1: TP[n][0], y1: TP[n][1], x2: TP[c][0], y2: TP[c][1], stroke: 'var(--line)', 'stroke-width': 2 }));
+  }
+  for (const n of NODES) {
+    const [x, y] = TP[n]; const isV = visited.has(n), isC = cur === n;
+    svg.appendChild(svgEl('circle', {
+      cx: x, cy: y, r: 20,
+      fill: isC ? 'rgba(251,191,36,.35)' : isV ? 'rgba(52,211,153,.25)' : 'var(--panel2)',
+      stroke: isC ? 'var(--accent2)' : isV ? 'var(--green)' : 'var(--accent)', 'stroke-width': 2
+    }));
+    svg.appendChild(svgEl('text', { x, y: y + 5, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: 'var(--text)' }, n));
+  }
+  $('#travOut').innerHTML = out.map(c => `<div class="cell filled">${c}</div>`).join('');
+}
+async function runTrav(type) {
+  const my = ++travRun;
+  const order = ORDERS[type];
+  const visited = new Set(), out = [];
+  const log = $('#travLog'); log.textContent = `开始${ORD_NAMES[type]}遍历：${type === 'level' ? '根入队，出队访问并把左右孩子入队' : '按递归定义逐个访问'}…`;
+  drawTrav(visited, null, out);
+  const speed = parseInt($('#travSpeed').value);
+  for (const n of order) {
+    if (my !== travRun) return;
+    visited.add(n); out.push(n);
+    drawTrav(visited, n, out);
+    $('#travStatus').textContent = `${ORD_NAMES[type]}：已访问 ${out.length}/${order.length}`;
+    await sleep(speed);
+  }
+  if (my !== travRun) return;
+  drawTrav(visited, null, out);
+  $('#travStatus').textContent = `✓ ${ORD_NAMES[type]}遍历：${out.join(' ')}`;
+  logTo('#travLog', `完成：${out.join(' ')}`);
+}
+$$('[data-trav]').forEach(b => b.onclick = () => runTrav(b.dataset.trav));
+$('#travReset').onclick = () => {
+  travRun++; drawTrav(new Set(), null, []); $('#travStatus').textContent = '未开始';
+  $('#travLog').textContent = '已重置。点击遍历按钮重新开始。';
+};
+drawTrav(new Set(), null, []);
+
+/* ================= 由先序+中序还原二叉树 ================= */
+function buildFromPreIn(pre, ino) {
+  if (pre.length !== ino.length) throw new Error('先序与中序长度不一致');
+  const map = new Map();
+  for (let i = 0; i < ino.length; i++) {
+    if (map.has(ino[i])) throw new Error('中序中字符重复：' + ino[i]);
+    map.set(ino[i], i);
+  }
+  if ([...pre].sort().join('') !== [...ino].sort().join('')) throw new Error('先序与中序包含的字符不一致');
+  let pi = 0;
+  function rec(l, r) {
+    if (l > r) return null;
+    const root = pre[pi++];
+    const k = map.get(root);
+    if (k === undefined || k < l || k > r) throw new Error('序列不合法：先序中的 ' + root + ' 与中序划分不符');
+    const node = { v: root, l: null, r: null };
+    node.l = rec(l, k - 1);
+    node.r = rec(k + 1, r);
+    return node;
+  }
+  const root = rec(0, ino.length - 1);
+  if (pi !== pre.length) throw new Error('先序中存在多余字符');
+  return root;
+}
+function traverseStr(root, kind) {
+  if (!root) return [];
+  if (kind === 'pre') return [root.v, ...traverseStr(root.l, kind), ...traverseStr(root.r, kind)];
+  if (kind === 'in') return [...traverseStr(root.l, kind), root.v, ...traverseStr(root.r, kind)];
+  return [...traverseStr(root.l, kind), ...traverseStr(root.r, kind), root.v];
+}
+function drawGenericTree(svgId, root, opts = {}) {
+  const svg = $(svgId); svg.innerHTML = '';
+  if (!root) { svg.setAttribute('viewBox', '0 0 400 100'); svg.setAttribute('width', 400); svg.setAttribute('height', 100); svg.appendChild(svgEl('text', { x: 200, y: 55, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 14 }, opts.empty || '空树')); return; }
+  const items = []; let idx = 0, maxD = 0;
+  (function walk(n, d) { if (!n) return; walk(n.l, d + 1); items.push({ n, x: 46 + idx * 54, y: 34 + d * 60, d }); idx++; maxD = Math.max(maxD, d); walk(n.r, d + 1); })(root, 0);
+  const W = Math.max(420, idx * 54 + 80), H = Math.max(160, (maxD + 1) * 60 + 46);
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
+  const pos = new Map(); items.forEach(it => pos.set(it.n, it));
+  for (const it of items) {
+    for (const c of [it.n.l, it.n.r]) {
+      if (!c) continue; const p = pos.get(c);
+      svg.appendChild(svgEl('line', { x1: it.x, y1: it.y, x2: p.x, y2: p.y, stroke: 'var(--line)', 'stroke-width': 2 }));
+    }
+  }
+  for (const it of items) {
+    const n = it.n, isHL = opts.hlSet && opts.hlSet.has(n.v);
+    svg.appendChild(svgEl('circle', { cx: it.x, cy: it.y, r: 17, fill: isHL ? 'rgba(251,191,36,.35)' : 'var(--panel2)', stroke: isHL ? 'var(--accent2)' : 'var(--accent)', 'stroke-width': 2 }));
+    svg.appendChild(svgEl('text', { x: it.x, y: it.y + 5, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700, fill: 'var(--text)' }, String(n.v)));
+    if (opts.showBF) {
+      const bf = (n.l ? n.l.h || 0 : 0) - (n.r ? n.r.h || 0 : 0);
+      svg.appendChild(svgEl('text', { x: it.x, y: it.y + 31, 'text-anchor': 'middle', 'font-size': 10, fill: 'var(--muted)' }, (bf > 0 ? '+' : '') + bf));
+    }
+  }
+}
+$('#buildTreeBtn').onclick = () => {
+  const pre = $('#preInput').value.replace(/\s+/g, ''), ino = $('#inInput').value.replace(/\s+/g, '');
+  try {
+    const root = buildFromPreIn(pre, ino);
+    drawGenericTree('#builtSvg', root);
+    const post = traverseStr(root, 'post').join('');
+    const pre2 = traverseStr(root, 'pre').join(''), in2 = traverseStr(root, 'in').join('');
+    $('#buildInfo').innerHTML = `<span class="chip">先序 <b>${pre2}</b></span><span class="chip">中序 <b>${in2}</b></span><span class="chip">后序 <b>${post}</b></span>`;
+    $('#buildLog').textContent = `✓ 还原成功！根为 ${pre[0]}，后序遍历：${post}。每个结点的左/右子树由它在中序中的位置唯一划分。`;
+  } catch (e) {
+    $('#buildInfo').innerHTML = `<span class="chip" style="color:var(--red)">构建失败</span>`;
+    $('#buildLog').textContent = '✗ ' + e.message;
+  }
+};
+$('#buildTreeBtn').click();
+
+/* ================= 并查集 ================= */
+let uf = { p: Array.from({ length: 10 }, (_, i) => i), sz: new Array(10).fill(1) };
+function ufFindRoot(x) { while (uf.p[x] !== x) x = uf.p[x]; return x; }
+function initUF() { uf = { p: [0, 0, 0, 3, 4, 4, 6, 6, 6, 9], sz: [3, 1, 1, 1, 2, 1, 3, 1, 1, 1] }; renderUF(); }
+function renderUF(hl = []) {
+  const box = $('#ufCells'); box.innerHTML = '';
+  for (let i = 0; i < 10; i++) {
+    const d = document.createElement('div');
+    d.className = 'cell filled' + (uf.p[i] === i ? ' good' : '') + (hl.includes(i) ? ' hl' : '');
+    d.innerHTML = `<span class="idx">${i}</span>${i}→${uf.p[i]}`;
+    box.appendChild(d);
+  }
+}
+$('#ufUnion').onclick = () => {
+  const a = parseInt($('#ufA').value), b = parseInt($('#ufB').value);
+  if (!(a >= 0 && a <= 9 && b >= 0 && b <= 9)) { $('#ufLog').textContent = '请输入 0..9 的结点编号。'; return; }
+  let ra = ufFindRoot(a), rb = ufFindRoot(b);
+  if (ra === rb) { logTo('#ufLog', `Union(${a},${b})：根都是 ${ra}，已在同一集合，无需合并。`); return; }
+  if (uf.sz[ra] < uf.sz[rb]) [ra, rb] = [rb, ra];
+  uf.p[rb] = ra; uf.sz[ra] += uf.sz[rb]; renderUF([ra, rb]);
+  logTo('#ufLog', `Union(${a},${b})：根 ${ra}（大小 ${uf.sz[ra]}）吸收根 ${rb} → parent[${rb}]=${ra}（小树挂到大树下）。`);
+};
+$('#ufFind').onclick = () => {
+  const x = parseInt($('#ufFindVal').value);
+  if (!(x >= 0 && x <= 9)) { $('#ufLog').textContent = '请输入 0..9 的结点编号。'; return; }
+  const path = []; let cur = x;
+  while (uf.p[cur] !== cur) { path.push(cur); cur = uf.p[cur]; }
+  const root = cur;
+  path.forEach(y => uf.p[y] = root);
+  renderUF([x, ...path, root]);
+  logTo('#ufLog', `Find(${x})：路径 ${[x, ...path].join(' → ')}，根为 ${root}；路径压缩后这些结点都直接指向 ${root}。`);
+};
+$('#ufReset').onclick = () => { initUF(); $('#ufLog').textContent = '已重置示例：{0, 1, 2}、{4, 5}、{6, 7, 8} 三个集合，3 和 9 各自独立。可继续 Union / Find。'; };
+initUF();
+$('#ufLog').textContent = '已预置示例：{0, 1, 2}、{4, 5}、{6, 7, 8} 三个集合，3 和 9 各自独立。每个格子显示 “结点→双亲”，根结点的双亲是自己。';
+
+/* ================= BST / AVL ================= */
+let bstRoot = null, avlRoot = null, bstHL = new Set(), bstMode = 'bst';
+const h = n => n ? n.h : 0;
+const bf = n => n ? h(n.l) - h(n.r) : 0;
+const upd = n => { n.h = 1 + Math.max(h(n.l), h(n.r)); };
+function rotR(y) { const x = y.l, t = x.r; x.r = y; y.l = t; upd(y); upd(x); return x; }
+function rotL(x) { const y = x.r, t = y.l; y.l = x; x.r = t; upd(x); upd(y); return y; }
+function bstIns(n, v, logs) {
+  if (!n) return { v, l: null, r: null };
+  if (v === n.v) { logs.push(`关键字 ${v} 已存在，不重复插入`); return n; }
+  if (v < n.v) n.l = bstIns(n.l, v, logs); else n.r = bstIns(n.r, v, logs);
+  return n;
+}
+function bstDel(n, v, logs) {
+  if (!n) { logs.push(`未找到 ${v}，删除失败`); return null; }
+  if (v < n.v) n.l = bstDel(n.l, v, logs);
+  else if (v > n.v) n.r = bstDel(n.r, v, logs);
+  else {
+    if (!n.l) { logs.push(`删除 ${v}：无左孩子，用右孩子顶替`); return n.r; }
+    if (!n.r) { logs.push(`删除 ${v}：无右孩子，用左孩子顶替`); return n.l; }
+    let s = n.r; while (s.l) s = s.l;
+    logs.push(`删除 ${v}：有两个孩子，用中序后继 ${s.v} 替换，再删除后继`);
+    n.v = s.v; n.r = bstDel(n.r, s.v, logs);
+  }
+  return n;
+}
+function avlFix(n, logs) {
+  if (!n) return null; upd(n);
+  const b = bf(n);
+  if (b > 1) {
+    if (bf(n.l) < 0) { logs.push(`LR 型失衡：先对 ${n.l.v} 左旋`); n.l = rotL(n.l); }
+    logs.push(`对 ${n.v} 右旋（LL 型）`);
+    return rotR(n);
+  }
+  if (b < -1) {
+    if (bf(n.r) > 0) { logs.push(`RL 型失衡：先对 ${n.r.v} 右旋`); n.r = rotR(n.r); }
+    logs.push(`对 ${n.v} 左旋（RR 型）`);
+    return rotL(n);
+  }
+  return n;
+}
+function avlIns(n, v, logs) {
+  if (!n) return { v, l: null, r: null, h: 1 };
+  if (v === n.v) { logs.push(`关键字 ${v} 已存在，不重复插入`); return n; }
+  if (v < n.v) n.l = avlIns(n.l, v, logs); else n.r = avlIns(n.r, v, logs);
+  return avlFix(n, logs);
+}
+function avlDel(n, v, logs, found) {
+  if (!n) return null;
+  if (v < n.v) n.l = avlDel(n.l, v, logs, found);
+  else if (v > n.v) n.r = avlDel(n.r, v, logs, found);
+  else {
+    found.ok = true;
+    if (!n.l || !n.r) { logs.push(`删除 ${v}：用其唯一孩子顶替`); return n.l || n.r; }
+    let s = n.r; while (s.l) s = s.l;
+    logs.push(`删除 ${v}：用中序后继 ${s.v} 替换，再删除后继`);
+    n.v = s.v; n.r = avlDel(n.r, s.v, logs, found);
+  }
+  return avlFix(n, logs);
+}
+function renderBst() {
+  bstMode = $('#bstMode').value;
+  const root = bstMode === 'avl' ? avlRoot : bstRoot;
+  drawGenericTree('#bstSvg', root, { showBF: bstMode === 'avl', hlSet: bstHL, empty: '空树，插入一个关键字开始' });
+  $('#bstModeInfo').textContent = bstMode === 'avl' ? 'AVL（自动旋转）' : 'BST（不旋转）';
+  let count = 0, maxH = 0;
+  (function walk(n, d) { if (!n) return; count++; maxH = Math.max(maxH, d + 1); walk(n.l, d + 1); walk(n.r, d + 1); })(root, 0);
+  $('#bstCount').textContent = count; $('#bstHeight').textContent = maxH;
+}
+$('#bstMode').onchange = () => { bstHL = new Set(); renderBst(); $('#bstLog').textContent = $('#bstMode').value === 'avl' ? '当前为 AVL：结点下方小字是平衡因子（左高−右高）。两棵树都预置了示例，切换模式可对比同一关键字的树形。' : '当前为 BST：中序遍历有序；两棵树都预置了示例，可直接插入、删除、查找、修改。'; };
+$('#bstInsert').onclick = () => {
+  const v = parseInt($('#bstVal').value); if (isNaN(v)) { $('#bstLog').textContent = '请输入整数关键字。'; return; }
+  const logs = []; bstHL = new Set();
+  if ($('#bstMode').value === 'bst') { bstRoot = bstIns(bstRoot, v, logs); $('#bstLog').textContent = `插入 ${v}：按 BST 规则找到位置挂为新叶子。` + (logs.length ? '\n' + logs.join('\n') : ''); }
+  else { avlRoot = avlIns(avlRoot, v, logs); $('#bstLog').textContent = `插入 ${v}：沿路径回溯更新高度并检查平衡因子。` + (logs.length ? '\n' + logs.join('\n') : '\n无需旋转。'); }
+  renderBst();
+};
+$('#bstDelete').onclick = () => {
+  const v = parseInt($('#bstVal').value); if (isNaN(v)) { $('#bstLog').textContent = '请输入整数关键字。'; return; }
+  const logs = []; bstHL = new Set();
+  if ($('#bstMode').value === 'bst') {
+    bstRoot = bstDel(bstRoot, v, logs);
+    $('#bstLog').textContent = `删除 ${v}：` + (logs.length ? '\n' + logs.join('\n') : '\n未找到。');
+  } else {
+    const found = { ok: false };
+    avlRoot = avlDel(avlRoot, v, logs, found);
+    $('#bstLog').textContent = found.ok ? `删除 ${v}：删除后回溯调整平衡。\n` + logs.join('\n') : `未找到 ${v}，删除失败。`;
+  }
+  renderBst();
+};
+$('#bstSearch').onclick = () => {
+  const v = parseInt($('#bstVal').value); if (isNaN(v)) { $('#bstLog').textContent = '请输入整数关键字。'; return; }
+  const root = $('#bstMode').value === 'avl' ? avlRoot : bstRoot;
+  const path = []; let cur = root, steps = 0, found = false;
+  while (cur) {
+    path.push(cur.v); steps++;
+    if (v === cur.v) { found = true; break; }
+    cur = v < cur.v ? cur.l : cur.r;
+  }
+  bstHL = new Set(path); renderBst();
+  $('#bstLog').textContent = `查找 ${v}：比较路径 ${path.join(' → ')}，比较 ${steps} 次，${found ? '查找成功' : '查找失败（走到空指针）'}。`;
+};
+$('#bstUpdate').onclick = () => {
+  const oldV = parseInt($('#bstVal').value), newV = parseInt($('#bstNewVal').value);
+  if (isNaN(oldV) || isNaN(newV)) { $('#bstLog').textContent = '请输入整数关键字和新值。'; return; }
+  if (oldV === newV) { $('#bstLog').textContent = '新旧值相同，无需修改。'; return; }
+  const isAVL = $('#bstMode').value === 'avl';
+  const root = isAVL ? avlRoot : bstRoot;
+  const path = []; let cur = root, found = false;
+  while (cur) { path.push(cur.v); if (cur.v === oldV) { found = true; break; } cur = oldV < cur.v ? cur.l : cur.r; }
+  if (!found) { bstHL = new Set(path); renderBst(); $('#bstLog').textContent = `修改失败：当前树中没有 ${oldV}。比较路径：${path.join(' → ') || '（空树）'}`; return; }
+  let exists = false; let c2 = root;
+  while (c2) { if (c2.v === newV) { exists = true; break; } c2 = newV < c2.v ? c2.l : c2.r; }
+  if (exists) { $('#bstLog').textContent = `修改失败：新值 ${newV} 已存在，关键字不能重复。`; return; }
+  const logs = [];
+  if (!isAVL) {
+    bstRoot = bstDel(bstRoot, oldV, logs);
+    bstRoot = bstIns(bstRoot, newV, logs);
+  } else {
+    const f = { ok: false };
+    avlRoot = avlDel(avlRoot, oldV, logs, f);
+    avlRoot = avlIns(avlRoot, newV, logs);
+  }
+  bstHL = new Set(); renderBst();
+  $('#bstLog').textContent = `修改 ${oldV} → ${newV}（等价于删除旧关键字再插入新关键字）：\n` + (logs.length ? logs.join('\n') : '完成。');
+};
+$('#bstReset').onclick = () => {
+  loadBstDemo();
+  $('#bstLog').textContent = '已重置示例：BST 含 50,30,70,20,40,60,80；AVL 含 45,24,53,12,37,93,10,20。';
+};
+$('#bstSample').onclick = () => {
+  if ($('#bstMode').value === 'bst') bstRoot = null; else avlRoot = null;
+  bstHL = new Set(); renderBst(); $('#bstLog').textContent = '已清空当前模式的树。点击「重置示例」可恢复预置示例。';
+};
+function loadBstDemo() {
+  const logs = [];
+  bstRoot = null; avlRoot = null;
+  [50, 30, 70, 20, 40, 60, 80].forEach(v => { bstRoot = bstIns(bstRoot, v, logs); });
+  [45, 24, 53, 12, 37, 93, 10, 20].forEach(v => { avlRoot = avlIns(avlRoot, v, logs); });
+  bstHL = new Set(); renderBst();
+}
+loadBstDemo();
+$('#bstLog').textContent = '已预置示例：BST 含 50,30,70,20,40,60,80；AVL 含 45,24,53,12,37,93,10,20。关键字输入框用于插入/删除/查找/修改旧值，新值输入框用于修改。';
+
+/* ================= B 树 ================= */
+let btRoot = null, btM = 4, btHL = new Set();
+function btCount(n) { if (!n) return { nodes: 0, keys: 0, h: 0 }; let a = { nodes: 1, keys: n.keys.length, h: 0 }; for (const c of n.children) { const r = btCount(c); a.nodes += r.nodes; a.keys += r.keys; a.h = Math.max(a.h, r.h); } a.h += 1; return a; }
+function renderBt() {
+  const svg = $('#btSvg'); svg.innerHTML = '';
+  if (!btRoot) {
+    svg.setAttribute('viewBox', '0 0 600 130'); svg.setAttribute('width', 600); svg.setAttribute('height', 130);
+    svg.appendChild(svgEl('text', { x: 300, y: 65, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 14 }, '空 B 树（点击「重置示例」恢复示例）'));
+  } else {
+    let leafX = 0, maxD = 0;
+    (function place(n, d) {
+      if (n.children.length === 0) { n._x = 60 + leafX * 88; leafX++; }
+      else { n.children.forEach(c => place(c, d + 1)); n._x = (n.children[0]._x + n.children[n.children.length - 1]._x) / 2; }
+      n._y = 34 + d * 72; maxD = Math.max(maxD, d);
+    })(btRoot, 0);
+    const W = Math.max(560, leafX * 88 + 90), H = (maxD + 1) * 72 + 44;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
+    (function edges(n) {
+      for (const c of n.children) { svg.appendChild(svgEl('line', { x1: n._x, y1: n._y + 14, x2: c._x, y2: c._y - 14, stroke: 'var(--line-strong)', 'stroke-width': 1.6 })); edges(c); }
+    })(btRoot);
+    (function draw(n) {
+      const w = n.keys.length * 30 + 18, isHL = btHL.has(n);
+      svg.appendChild(svgEl('rect', { x: n._x - w / 2, y: n._y - 15, width: w, height: 30, rx: 7, fill: isHL ? 'var(--accent2-soft)' : 'var(--panel2)', stroke: isHL ? 'var(--accent2)' : 'var(--accent)', 'stroke-width': isHL ? 2.4 : 1.8 }));
+      svg.appendChild(svgEl('text', { x: n._x, y: n._y + 4.5, 'text-anchor': 'middle', 'font-size': 13, fill: 'var(--text)', 'font-family': 'var(--mono)' }, n.keys.join(' | ')));
+      n.children.forEach(draw);
+    })(btRoot);
+  }
+  const c = btCount(btRoot);
+  $('#btNodes').textContent = c.nodes; $('#btKeys').textContent = c.keys; $('#btHeight').textContent = c.h;
+}
+function btFindPath(key) {
+  let cur = btRoot; const path = []; let found = false;
+  while (cur) {
+    path.push(cur);
+    let i = 0; while (i < cur.keys.length && key > cur.keys[i]) i++;
+    if (i < cur.keys.length && cur.keys[i] === key) { found = true; break; }
+    if (cur.children.length === 0) break;
+    cur = cur.children[i];
+  }
+  return { found, path };
+}
+function btInsertKey(key) {
+  if (btRoot && btFindPath(key).found) return { ok: false, logs: [`关键字 ${key} 已存在，不插入。`] };
+  const m = btM, logs = [];
+  function splitChild(parent, idx, child) {
+    const mid = Math.floor((m - 1) / 2);
+    const med = child.keys[mid];
+    const left = { keys: child.keys.slice(0, mid), children: child.children.slice(0, mid + 1) };
+    const right = { keys: child.keys.slice(mid + 1), children: child.children.slice(mid + 1) };
+    parent.keys.splice(idx, 0, med); parent.children.splice(idx, 1, left, right);
+    logs.push(`结点 [${child.keys.join(', ')}] 溢出：中间关键字 ${med} 上移到父结点，分裂为 [${left.keys.join(', ')}] 和 [${right.keys.join(', ')}]`);
+  }
+  function ins(node, k) {
+    if (node.children.length === 0) { node.keys.push(k); node.keys.sort((a, b) => a - b); return node; }
+    let i = 0; while (i < node.keys.length && k > node.keys[i]) i++;
+    node.children[i] = ins(node.children[i], k);
+    const ch = node.children[i];
+    if (ch.keys.length > m - 1) splitChild(node, i, ch);
+    return node;
+  }
+  if (!btRoot) btRoot = { keys: [key], children: [] };
+  else {
+    btRoot = ins(btRoot, key);
+    if (btRoot.keys.length > m - 1) {
+      const mid = Math.floor((m - 1) / 2);
+      const med = btRoot.keys[mid];
+      const left = { keys: btRoot.keys.slice(0, mid), children: btRoot.children.slice(0, mid + 1) };
+      const right = { keys: btRoot.keys.slice(mid + 1), children: btRoot.children.slice(mid + 1) };
+      logs.push(`根结点 [${btRoot.keys.join(', ')}] 溢出：中间关键字 ${med} 提升为新根，树高 +1`);
+      btRoot = { keys: [med], children: [left, right] };
+    }
+  }
+  return { ok: true, logs: logs.length ? logs : [`插入 ${key}：叶结点未满，按序插入，无需分裂。`] };
+}
+function btDeleteKey(key) {
+  if (!btRoot) return { ok: false, logs: ['B 树为空。'] };
+  const minKeys = Math.ceil(btM / 2) - 1, logs = [], found = { ok: false };
+  function maxKeyOf(node) { let c = node; while (c.children.length) c = c.children[c.children.length - 1]; return c.keys[c.keys.length - 1]; }
+  function merge(node, idx) {
+    const child = node.children[idx], sib = node.children[idx + 1], sep = node.keys[idx];
+    child.keys.push(sep, ...sib.keys);
+    child.children.push(...sib.children);
+    node.keys.splice(idx, 1); node.children.splice(idx + 1, 1);
+    logs.push(`关键字不足：父关键字 ${sep} 下移并与兄弟合并，得到 [${child.keys.join(', ')}]`);
+  }
+  function borrowFromPrev(node, idx) {
+    const child = node.children[idx], sib = node.children[idx - 1], sep = node.keys[idx - 1];
+    child.keys.unshift(sep); node.keys[idx - 1] = sib.keys.pop();
+    if (sib.children.length) child.children.unshift(sib.children.pop());
+    logs.push(`向左侧兄弟借位：父关键字 ${sep} 下移，兄弟关键字 ${node.keys[idx - 1]} 上移`);
+  }
+  function borrowFromNext(node, idx) {
+    const child = node.children[idx], sib = node.children[idx + 1], sep = node.keys[idx];
+    child.keys.push(sep); node.keys[idx] = sib.keys.shift();
+    if (sib.children.length) child.children.push(sib.children.shift());
+    logs.push(`向右侧兄弟借位：父关键字 ${sep} 下移，兄弟关键字 ${node.keys[idx]} 上移`);
+  }
+  function fixChild(node, idx) {
+    if (node.children[idx].keys.length >= minKeys) return;
+    if (idx > 0 && node.children[idx - 1].keys.length > minKeys) { borrowFromPrev(node, idx); return; }
+    if (idx < node.keys.length && node.children[idx + 1].keys.length > minKeys) { borrowFromNext(node, idx); return; }
+    if (idx < node.keys.length) merge(node, idx); else merge(node, idx - 1);
+  }
+  function del(node, k) {
+    let idx = 0; while (idx < node.keys.length && k > node.keys[idx]) idx++;
+    if (node.children.length === 0) {
+      if (idx < node.keys.length && node.keys[idx] === k) {
+        node.keys.splice(idx, 1); found.ok = true;
+        logs.push(`在叶结点中删除 ${k}`);
+      }
+      return;
+    }
+    if (idx < node.keys.length && node.keys[idx] === k) {
+      found.ok = true;
+      const p = maxKeyOf(node.children[idx]);
+      node.keys[idx] = p;
+      logs.push(`删除内部关键字 ${k}：用左子树最大关键字 ${p} 替换，转化为删除叶结点中的 ${p}`);
+      del(node.children[idx], p);
+      fixChild(node, idx);
+      return;
+    }
+    del(node.children[idx], k);
+    fixChild(node, idx);
+  }
+  del(btRoot, key);
+  if (!found.ok) return { ok: false, logs: [`未找到关键字 ${key}。`] };
+  while (btRoot && btRoot.keys.length === 0) {
+    if (btRoot.children.length > 0) {
+      btRoot = btRoot.children[0];
+      logs.push('根结点关键字为空：唯一孩子成为新根，树高减 1');
+    } else {
+      btRoot = null;
+    }
+  }
+  return { ok: true, logs };
+}
+function btLoadSample() {
+  btM = parseInt($('#btM').value);
+  btRoot = null; btHL = new Set();
+  [10, 20, 30, 40, 5, 7, 8, 9].forEach(v => btInsertKey(v));
+  renderBt();
+}
+$('#btInsert').onclick = () => {
+  const v = parseInt($('#btVal').value); if (isNaN(v)) { $('#btLog').textContent = '请输入整数关键字。'; return; }
+  const res = btInsertKey(v); btHL = new Set(); renderBt();
+  if (res.ok) { const p = btFindPath(v); btHL = new Set(p.path); renderBt(); }
+  $('#btLog').textContent = res.logs.join('\n');
+};
+$('#btDelete').onclick = () => {
+  const v = parseInt($('#btVal').value); if (isNaN(v)) { $('#btLog').textContent = '请输入整数关键字。'; return; }
+  const res = btDeleteKey(v); btHL = new Set(); renderBt();
+  $('#btLog').textContent = res.ok ? `删除 ${v}：\n` + res.logs.join('\n') : res.logs.join('\n');
+};
+$('#btSearch').onclick = () => {
+  const v = parseInt($('#btVal').value); if (isNaN(v)) { $('#btLog').textContent = '请输入整数关键字。'; return; }
+  const res = btFindPath(v); btHL = new Set(res.path); renderBt();
+  const route = res.path.map(n => '[' + n.keys.join(', ') + ']').join(' → ') || '（空树）';
+  $('#btLog').textContent = `查找 ${v}：${res.found ? '查找成功' : '查找失败（到达叶结点仍未找到）'}。经过的结点：${route}。`;
+};
+$('#btUpdate').onclick = () => {
+  const oldV = parseInt($('#btVal').value), newV = parseInt($('#btNewVal').value);
+  if (isNaN(oldV) || isNaN(newV)) { $('#btLog').textContent = '请输入整数关键字和新值。'; return; }
+  if (oldV === newV) { $('#btLog').textContent = '新旧值相同，无需修改。'; return; }
+  if (!btFindPath(oldV).found) { $('#btLog').textContent = `修改失败：未找到旧关键字 ${oldV}。`; return; }
+  if (btFindPath(newV).found) { $('#btLog').textContent = `修改失败：新值 ${newV} 已存在。`; return; }
+  const d = btDeleteKey(oldV), i = btInsertKey(newV);
+  btHL = new Set(); renderBt();
+  $('#btLog').textContent = `修改 ${oldV} → ${newV}（先删除旧值，再插入新值）：\n` + d.logs.join('\n') + '\n' + i.logs.join('\n');
+};
+$('#btSample').onclick = () => {
+  $('#btM').value = '4'; btLoadSample();
+  $('#btLog').textContent = '已重置 4 阶示例：按 10,20,30,40,5,7,8,9 建立，根 [7, 20]，孩子 [5]、[8, 9, 10]、[30, 40]。';
+};
+$('#btReset').onclick = () => { btRoot = null; btHL = new Set(); renderBt(); $('#btLog').textContent = '已清空 B 树，点击「重置示例」可恢复示例。'; };
+$('#btM').onchange = () => {
+  btLoadSample();
+  $('#btLog').textContent = `已切换到 ${btM} 阶并预置示例（10,20,30,40,5,7,8,9）：每个结点最多 ${btM - 1} 个关键字、${btM} 个孩子，非根结点至少 ${Math.ceil(btM / 2) - 1} 个关键字。`;
+};
+btLoadSample();
+$('#btLog').textContent = '已预置 4 阶 B 树（按 10,20,30,40,5,7,8,9 建立）：根 [7, 20]，孩子 [5]、[8, 9, 10]、[30, 40]。可插入、删除、查找、修改；插入溢出自动分裂，删除不足自动借位或合并。';
+
+/* ================= 哈夫曼 ================= */
+let huffRun = 0, huffNextId = 0, huffLeaves = [];
+function renderHuffForest(list) {
+  $('#huffForest').innerHTML = list.map(n => `<div class="cell filled">${n.w}${n.l || n.r ? ' ← 合并' : ''}</div>`).join('');
+}
+function drawHuffTree(root) {
+  const svg0 = $('#huffSvg');
+  if (!root) {
+    svg0.innerHTML = ''; svg0.setAttribute('viewBox', '0 0 400 120'); svg0.setAttribute('width', 400); svg0.setAttribute('height', 120);
+    svg0.appendChild(svgEl('text', { x: 200, y: 60, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 14 }, '哈夫曼树（点击“开始构建”）'));
+    return;
+  }
+  const items = []; let idx = 0, maxD = 0;
+  (function walk(n, d) { if (!n) return; walk(n.l, d + 1); items.push({ n, x: 46 + idx * 50, y: 34 + d * 54, d }); idx++; maxD = Math.max(maxD, d); walk(n.r, d + 1); })(root, 0);
+  const W = Math.max(420, idx * 50 + 80), H = Math.max(150, (maxD + 1) * 54 + 40);
+  const svg = $('#huffSvg'); svg.innerHTML = ''; svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
+  const pos = new Map(); items.forEach(it => pos.set(it.n, it));
+  for (const it of items) for (const c of [it.n.l, it.n.r]) if (c) { const p = pos.get(c); svg.appendChild(svgEl('line', { x1: it.x, y1: it.y, x2: p.x, y2: p.y, stroke: 'var(--line)', 'stroke-width': 2 })); }
+  for (const it of items) {
+    const n = it.n, isLeaf = !n.l && !n.r;
+    svg.appendChild(svgEl('circle', { cx: it.x, cy: it.y, r: 17, fill: isLeaf ? 'rgba(52,211,153,.18)' : 'var(--panel2)', stroke: isLeaf ? 'var(--green)' : 'var(--accent)', 'stroke-width': 2 }));
+    svg.appendChild(svgEl('text', { x: it.x, y: it.y + 4, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700, fill: 'var(--text)' }, String(n.w)));
+  }
+}
+function computeCodes(root) {
+  const out = [];
+  (function dfs(n, code) {
+    if (!n) return;
+    if (!n.l && !n.r) { out.push({ w: n.w, code: code || '0', len: (code || '0').length }); return; }
+    if (n.l) dfs(n.l, code + '0');
+    if (n.r) dfs(n.r, code + '1');
+  })(root, '');
+  return out;
+}
+async function runHuffman(animate) {
+  const weights = $('#huffWeights').value.split(/[,\s，]+/).map(Number).filter(x => !isNaN(x));
+  const log = $('#huffLog');
+  if (weights.length < 2 || weights.some(w => w <= 0)) { log.textContent = '请输入至少 2 个正数权值，用逗号分隔。'; return; }
+  const my = ++huffRun;
+  huffNextId = 0;
+  let list = weights.map(w => ({ w, l: null, r: null, id: huffNextId++ }));
+  huffLeaves = list.slice();
+  if (animate) {
+    $('#huffCodes').innerHTML = ''; drawHuffTree(null);
+    renderHuffForest(list);
+    log.textContent = `初始森林（${list.length} 个叶子）：${weights.join(', ')}。每次取两个最小权值合并。`;
+  }
+  let total = 0, step = 0;
+  while (list.length > 1) {
+    if (my !== huffRun) return;
+    list.sort((a, b) => a.w - b.w || a.id - b.id);
+    const a = list.shift(), b = list.shift();
+    const p = { w: a.w + b.w, l: a, r: b, id: huffNextId++ };
+    list.push(p); total += p.w; step++;
+    if (animate) {
+      renderHuffForest(list);
+      log.textContent = `第 ${step} 步：取最小的 ${a.w} 和 ${b.w} 合并 → 新结点 ${p.w}；累计 WPL += ${p.w}（当前 ${total}）。剩余森林 ${list.length} 个根。`;
+      await sleep(620);
+    }
+  }
+  if (my !== huffRun) return;
+  const root = list[0];
+  drawHuffTree(root); renderHuffForest([root]);
+  const codes = computeCodes(root);
+  const wplByCodes = codes.reduce((s, c) => s + c.w * c.len, 0);
+  $('#huffCodes').innerHTML = `<div class="table-wrap"><table class="tbl-compact"><thead><tr><th>权值</th><th>哈夫曼编码</th><th>编码长度</th></tr></thead><tbody>${codes.map(c => `<tr><td>${c.w}</td><td class="mono">${c.code}</td><td>${c.len}</td></tr>`).join('')}</tbody></table></div>`;
+  log.textContent = animate
+    ? `构建完成：WPL（合并过程累加）= ${total}，按编码长度校验 = ${wplByCodes}。左右子树编码可以互换，所以编码不唯一，但 WPL 唯一。`
+    : `已预置示例：${weights.length} 个叶子的哈夫曼树，WPL = ${total}（按编码长度校验 = ${wplByCodes}）。编码见表。点击「重新构建（动画）」可重播每一步合并。`;
+}
+$('#huffRun').onclick = () => runHuffman(true);
+$('#huffReset').onclick = () => { $('#huffWeights').value = '5,29,7,8,14,23,3,11'; runHuffman(false); };
+runHuffman(false);
+</script>
+</body>
+</html>

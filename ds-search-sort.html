@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>查找与排序 | 408 Notes</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="ds-search-sort">
+<header id="topbar"></header>
+<div class="container">
+  <div class="page-head">
+    <div class="crumb">数据结构 / 第七章 查找 · 第八章 排序</div>
+    <h1>查找与排序</h1>
+    <p>顺序 / 折半 / 分块查找、哈希表（预置示例，可插入、查找、删除）、八种内部排序图形化逐步演示与每种排序的预置示例、复杂度与稳定性总表、外部排序。</p>
+  </div>
+  <section class="card chapter-map" aria-label="本章思维导图">
+    <h2>本章思维导图</h2>
+    <p class="cm-sub">点击节点查看该分支的考点提示，点击「进入本节详解」可跳到对应小节。</p>
+    <div id="chapterMap"></div>
+    <div class="mmap-detail" id="chapterMapDetail"></div>
+  </section>
+  <div class="with-toc">
+    <aside class="toc">
+      <b>本页目录</b>
+      <a href="#basic">1. 查找基本概念与 ASL</a>
+      <a href="#seq-bs">2. 顺序、折半、分块查找</a>
+      <a href="#hash">3. 散列表</a>
+      <a href="#sort">4. 内部排序动画</a>
+      <a href="#table">5. 排序复杂度总表</a>
+      <a href="#external">6. 外部排序</a>
+      <a href="#exam">7. 真题与自测</a>
+    </aside>
+    <div class="content">
+      <!-- ========== 1 ========== -->
+      <section id="basic">
+        <h2>1. 查找基本概念与 ASL</h2>
+        <div class="card">
+          <p><strong>关键字</strong>：能标识记录的数据项。查找表分为<strong>静态查找表</strong>（只查找、不插删：顺序表、分块表、静态二叉树等）和<strong>动态查找表</strong>（查找同时插入/删除：BST、AVL、红黑树、B 树、散列表）。</p>
+          <p><strong>平均查找长度 ASL</strong> = Σ Pᵢ·Cᵢ（i=1..n），Pᵢ 是查找第 i 个记录的概率（等概率时 Pᵢ=1/n），Cᵢ 是找到第 i 个记录所需的比较次数。查找失败时也定义 ASL<sub>失败</sub>。408 常给一个查找表问“等概率下的 ASL”。</p>
+          <div class="note blue">注意：<b>折半查找只能用于顺序存储的有序表</b>，不能用于链表（链表无法 O(1) 随机访问中间元素）。散列表的 ASL 与记录数 n 无关，只与<b>装填因子 α</b>（记录数/表长）和冲突处理方法有关（开放定址/链地址在 α 一定时）。B/B+ 树的查找高度与阶、关键字数有关。</div>
+        </div>
+      </section>
+
+      <!-- ========== 2 ========== -->
+      <section id="seq-bs">
+        <h2>2. 顺序查找、折半查找、分块查找</h2>
+        <div class="card">
+          <h3>2.1 顺序查找</h3>
+          <ul>
+            <li>从表的一端向另一端逐个比较，适用于顺序/链式存储、有序/无序表。</li>
+            <li>无序表、等概率：成功 ASL = (n+1)/2；失败需要比较 n 次（带哨兵查找到哨兵共 n+1 次比较，按教材约定）。</li>
+            <li>有序表：查找失败时可以提前结束，所以失败 ASL 比无序表小；具体数值取决于题目给的算法/比较次数约定，不要死背一个数。</li>
+            <li>时间复杂度 O(n)，空间 O(1)；链式顺序表上同样 O(n)。</li>
+          </ul>
+          <div class="viz" style="padding:14px 16px">
+            <div class="small">示例：在 [7, 13, 19, 29, 37, 43, 53] 中顺序查找 37。依次比较 7、13、19、29、37，共 <b>5 次</b>；若查 40，则需比较全部 7 个元素，共 7 次，查找失败。</div>
+            <div class="cells" style="padding-top:18px">
+              <div class="cell idx-hidden"><span class="idx">0</span>7</div>
+              <div class="cell good"><span class="idx">1</span>13</div>
+              <div class="cell good"><span class="idx">2</span>19</div>
+              <div class="cell good"><span class="idx">3</span>29</div>
+              <div class="cell good hl"><span class="idx">4</span>37</div>
+              <div class="cell"><span class="idx">5</span>43</div>
+              <div class="cell"><span class="idx">6</span>53</div>
+            </div>
+            <div class="small">绿色：已比较但未命中；虚线高亮：命中位置。等概率成功 ASL = (1+2+3+4+5+6+7)/7 = 4。</div>
+          </div>
+
+          <h3>2.2 折半查找（二分查找）</h3>
+          <p>要求：<strong>有序顺序表</strong>。每次取中间位置 <code>mid=(low+high)/2</code> 与 key 比较，key 小则 high=mid−1，key 大则 low=mid+1，直到找到或 low&gt;high。时间复杂度 O(log n)，空间 O(1)。</p>
+          <p><strong>折半查找判定树</strong>：把每次比较的 mid 画成树结点，左子树对应左半区间，右子树对应右半区间。成功查找的 ASL 就是各结点所在层数之和 / n（根为第 1 层）；失败查找对应外部结点（空指针），ASL 失败要数到外部结点的比较次数。判定树一定是平衡二叉树；当 mid 取 ⌊(low+high)/2⌋ 时，每个结点左子树结点数 ≤ 右子树结点数（偶数长度时）。n 个结点的判定树高度 = ⌈log₂(n+1)⌉。</p>
+
+          <div class="lab">
+            <div class="lab-head">交互：折半查找逐步演示 <span class="tag">low / mid / high 指针</span></div>
+            <div class="controls">
+              <label>有序表 <input type="text" id="bsArr" value="7,10,13,16,19,29,32,33,37,41,43" style="width:280px"></label>
+              <label>查找 key <input type="number" id="bsKey" value="37" style="width:80px"></label>
+              <button class="btn primary" id="bsRun">开始查找</button>
+              <button class="btn ghost" id="bsReset">重置</button>
+            </div>
+            <div class="cells" id="bsCells" style="padding-top:18px"></div>
+            <div class="readout"><span class="chip">low=<b id="bsLow">-</b></span><span class="chip">mid=<b id="bsMid">-</b></span><span class="chip">high=<b id="bsHigh">-</b></span><span class="chip">比较次数 <b id="bsCmp">0</b></span><span class="chip" id="bsResult">未开始</span></div>
+            <div class="log" id="bsLog">默认表 11 个元素，查 37。点击开始，每次比较后区间缩小一半。</div>
+          </div>
+          <div class="viz" style="padding:14px">
+            <div class="small" style="text-align:center;margin-bottom:2px">折半查找判定树（对 [7,10,13,16,19,29,32,33,37,41,43]，mid=⌊(low+high)/2⌋）</div>
+            <svg id="bsTreeSvg" viewBox="0 0 720 260" width="720" height="260"></svg>
+          </div>
+
+          <div class="note">经典结论：n=11 的顺序表折半查找成功 ASL = (1×1 + 2×2 + 3×4 + 4×4)/11 = 33/11 = 3。解释：判定树第 1 层 1 个结点、第 2 层 2 个、第 3 层 4 个、第 4 层 4 个。失败 ASL 考试时按判定树外部结点逐个数，别套错公式。</div>
+
+          <h3>2.3 分块查找（索引顺序查找）</h3>
+          <p>把表分成若干块：<strong>块间有序</strong>（前一块所有关键字小于后一块），<strong>块内无序</strong>（也可以有序）。索引表存每块的“最大关键字”和起始地址。查找两步：先在索引表中确定块（顺序查找或折半查找），再在块内顺序查找。</p>
+          <ul>
+            <li>若索引表和块内都用顺序查找，n 个元素分成 b 块，每块 s=n/b 个元素：ASL ≈ (b+1)/2 + (s+1)/2；当 s=√n 时最小，约 √n+1。</li>
+            <li>索引表用折半查找时，ASL ≈ ⌈log₂(b+1)⌉ 相关的比较次数 + 块内 (s+1)/2（具体按题目计算）。</li>
+            <li>时间复杂度：顺序索引 O(√n)；索引折半时 O(log b + s)。空间 O(b) 索引表。</li>
+          </ul>
+          <div class="viz" style="padding:14px 16px">
+            <div class="small">示例：9 个记录分成 3 块，块内无序、块间有序。索引表记录每块最大关键字和起始地址。</div>
+            <div class="table-wrap" style="margin:10px 0"><table class="tbl-compact">
+              <thead><tr><th>索引项</th><th>最大关键字</th><th>起始下标</th></tr></thead>
+              <tbody>
+                <tr><td>第 1 块</td><td>22</td><td>0</td></tr>
+                <tr><td>第 2 块</td><td>48</td><td>3</td></tr>
+                <tr><td>第 3 块</td><td>86</td><td>6</td></tr>
+              </tbody>
+            </table></div>
+            <div class="cells">
+              <div class="cell"><span class="idx">0</span>7</div><div class="cell"><span class="idx">1</span>13</div><div class="cell"><span class="idx">2</span>22</div>
+              <span class="arrow" style="color:var(--muted)">|</span>
+              <div class="cell"><span class="idx">3</span>29</div><div class="cell hl"><span class="idx">4</span>38</div><div class="cell"><span class="idx">5</span>48</div>
+              <span class="arrow" style="color:var(--muted)">|</span>
+              <div class="cell"><span class="idx">6</span>56</div><div class="cell"><span class="idx">7</span>71</div><div class="cell"><span class="idx">8</span>86</div>
+            </div>
+            <div class="small">查找 38：索引表顺序比较 22（38 &gt; 22，继续）、48（38 ≤ 48，确定第 2 块），共 2 次；块内依次比较 29、38，共 2 次；总比较次数 = 4。若 n=9、b=s=3，ASL成功 ≈ (b+1)/2 + (s+1)/2 = 2 + 2 = 4。</div>
+          </div>
+
+          <h3>2.4 B 树 / B+ 树的查找</h3>
+          <p>B 树查找：从根开始，在结点内用顺序（或折半）查找关键字；找到则成功；否则按区间进入相应子树，直到叶结点/失败结点。B 树查找的比较次数取决于结点内关键字数和树高（一般 408 只考高度/结点数计算与查找路径）。B+ 树查找：内部结点只做索引，必须走到叶结点；支持从叶结点链表顺序扫描做范围查询。两者的结构区别见<a href="ds-tree.html#btree">树与二叉树页</a>。</p>
+        </div>
+      </section>
+
+      <!-- ========== 3 ========== -->
+      <section id="hash">
+        <h2>3. 散列表（哈希表）</h2>
+        <div class="card">
+          <h3>3.1 哈希函数与冲突</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>构造方法</th><th>做法</th><th>特点</th></tr></thead>
+            <tbody>
+              <tr><td>直接定址法</td><td>H(key)=a×key+b</td><td>无冲突，适合关键字连续/已知范围</td></tr>
+              <tr><td>除留余数法</td><td>H(key)=key mod p（p 常取不大于表长的最大质数）</td><td>最常用，p 选质数可减少冲突</td></tr>
+              <tr><td>数字分析 / 平方取中 / 折叠法</td><td>取关键字分布均匀的位 / 平方后取中间位 / 分段相加</td><td>适合位数多、分布有规律的关键字</td></tr>
+            </tbody>
+          </table></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>冲突处理</th><th>做法</th><th>要点</th></tr></thead>
+            <tbody>
+              <tr><td>开放定址：线性探测</td><td>Hᵢ = (H(key)+dᵢ) mod m，dᵢ=1,2,3,…</td><td>容易“堆积/聚集”：不同哈希值的关键字挤到相邻位置，导致探测变长；删除元素不能直接删空，要做删除标记</td></tr>
+              <tr><td>开放定址：平方探测</td><td>dᵢ = ±1², ±2², ±3², …（或 1²,2²,…）</td><td>能减少堆积；表长最好为 4k+3 的素数；可能探测不到所有位置</td></tr>
+              <tr><td>开放定址：双散列</td><td>Hᵢ=(H₁(key)+i·H₂(key)) mod m</td><td>用第二个哈希函数决定步长，冲突少</td></tr>
+              <tr><td>链地址法（拉链法）</td><td>同义词（哈希值相同）组成单链表挂在表头</td><td>不产生堆积；可删除；装填因子可以 &gt;1（但查找变慢）；链表结点动态分配</td></tr>
+              <tr><td>再哈希法 / 公共溢出区</td><td>换哈希函数再算 / 冲突记录放溢出表</td><td>再哈希计算量大；溢出区需另行查找</td></tr>
+            </tbody>
+          </table></div>
+          <p><strong>装填因子 α = 表中记录数 n / 表长 m</strong>。α 越大冲突越多，ASL 越大；散列表的平均查找长度只与 α 和冲突处理方法有关，<strong>不直接依赖 n</strong>（前提是哈希函数均匀）。开放定址法的 α ≤ 1；拉链法 α 可以大于 1。散列表查找成功 ASL：对每个插入的关键字统计找到它时需要比较的次数再取平均；失败 ASL：对每个哈希地址，从该地址开始探测直到遇到空单元（或遍历完整链表）所需的比较次数取平均。</p>
+
+          <div class="lab">
+            <div class="lab-head">交互：散列表增删查（已预置示例） <span class="tag">线性探测 / 拉链法可切换</span></div>
+            <div class="controls">
+              <label>表长 m <select id="hashM"><option value="7">7</option><option value="10" selected>10</option><option value="11">11</option><option value="13">13</option></select></label>
+              <label>冲突处理 <select id="hashMethod"><option value="linear" selected>开放定址 · 线性探测</option><option value="chain">拉链法（链地址）</option></select></label>
+              <label>关键字序列 <input type="text" id="hashKeys" value="12,22,32,10,20" style="width:170px"></label>
+              <button class="btn primary" id="hashRun">重新插入（动画）</button>
+              <button class="btn ghost" id="hashClear">清空</button>
+            </div>
+            <div class="controls">
+              <label>操作关键字 <input type="number" id="hashKey" value="32" style="width:80px"></label>
+              <button class="btn" id="hashSearchBtn">查找</button>
+              <button class="btn danger" id="hashDeleteBtn">删除</button>
+              <span class="small">线性探测删除后保留「×」标记，避免截断探测链；查找/删除会高亮经过的位置。</span>
+            </div>
+            <p class="small">哈希函数：<span class="mono">H(key) = key mod m</span>。默认预置 12,22,32,10,20：线性探测下 12 放在 2，22 探测 2→3，32 探测 2→3→4，10 放在 0，20 探测 0→1。</p>
+            <div id="hashLinearWrap">
+              <div class="small" style="margin-bottom:3px">散列表（下标 0..m−1）</div>
+              <div class="cells" id="hashLinearBox" style="padding-top:18px"></div>
+            </div>
+            <div id="hashChainWrap" style="display:none">
+              <div class="small" style="margin-bottom:3px">拉链法（表头数组 + 同义词链表）</div>
+              <div id="hashChainBox" style="background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px"></div>
+            </div>
+            <div class="readout" id="hashStats"><span class="chip">等待插入</span></div>
+            <div class="log" id="hashLog">已预置线性探测示例（m=10，关键字 12,22,32,10,20）。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 4 ========== -->
+      <section id="sort">
+        <h2>4. 内部排序：图形化逐步演示</h2>
+        <div class="card">
+          <p>408 对排序的要求：掌握每种排序的<strong>基本思想、手工模拟一趟/几趟结果、时间复杂度、空间复杂度、稳定性</strong>，并能写代码或判断某趟结果属于哪种排序。下面用 8 个元素的预置示例逐步展示比较、交换、移动过程，并给出每种排序的“一趟结果”示例。算法代码框架见 <a href="ds-code.html">算法题代码框架</a>。</p>
+          <div class="lab">
+            <div class="lab-head">交互：排序过程动画 <span class="tag">每一步都有比较/交换高亮</span></div>
+            <div class="controls">
+              <label>算法 <select id="sortAlgo">
+                <option value="bubble">冒泡排序</option>
+                <option value="insertion">直接插入排序</option>
+                <option value="selection">简单选择排序</option>
+                <option value="shell">希尔排序</option>
+                <option value="quick">快速排序</option>
+                <option value="merge">二路归并排序</option>
+                <option value="heap">堆排序</option>
+              </select></label>
+              <label>速度 <select id="sortSpeed"><option value="500">慢</option><option value="200" selected>中</option><option value="60">快</option></select></label>
+              <button class="btn primary" id="sortNew">随机数组</button>
+              <button class="btn" id="sortPrev">上一步</button>
+              <button class="btn" id="sortNext">下一步</button>
+              <button class="btn warm" id="sortAuto">自动播放</button>
+              <button class="btn ghost" id="sortReset">重置</button>
+              <span class="chip" id="sortInfo">步骤 1 / 1</span>
+            </div>
+            <div class="bars" id="sortBars"></div>
+            <div class="readout">
+              <span class="chip">比较次数 <b id="sortCmp">0</b></span>
+              <span class="chip">移动/交换计数 <b id="sortMove">0</b></span>
+              <span class="badge b-amber">黄：正在比较</span><span class="badge b-red">红：交换/移动</span><span class="badge b-green">绿：完成</span>
+            </div>
+            <div class="log" id="sortLog"></div>
+            <details class="fold"><summary>这个动画里的“移动/交换计数”怎么理解？</summary><div class="fold-body"><p class="small">为了比较算法方便，这里：冒泡/选择/快速/堆排序的每次 swap 记 1 次；插入/希尔每次后移记 1 次（最后写回 key 也记 1 次）；归并每次写回数组记 1 次。不同教材对“移动次数”的定义不同（有的把 swap 记 3 次移动），408 选择题以题目给定定义/公式为准，重点看渐近量级与最好/最坏情况。</p></div></details>
+          </div>
+          <div class="lab">
+            <div class="lab-head">预置示例：对 [49, 38, 65, 97, 76, 13, 27, 52] 做各算法的一趟 / 关键步骤</div>
+            <div id="sortGallery" class="grid2"></div>
+            <p class="small">“一趟”的具体含义因算法而异：插入类是一趟把一个元素融入有序区；交换类是完成一趟相邻扫描或一次划分；选择类是一趟选出最小（大）值；堆排序展示建初堆结果；归并展示子序列长度 1→2 的一趟；基数排序展示按个位分配收集后的一趟。结果会因实现细节略有差异，考试以题目给定过程为准。</p>
+          </div>
+
+          <div class="grid2">
+            <div class="proto-card"><h4>插入类</h4>
+              <ul class="small">
+                <li><b>直接插入</b>：把 a[i] 插入前面已排好的 a[0..i-1]，边比较边后移。最好（已有序）O(n)、最坏（逆序）O(n²)，稳定，空间 O(1)。</li>
+                <li><b>折半插入</b>：用折半查找定插入位置，比较次数 O(n log n) 与初始序列无关，但移动次数仍是 O(n²)，整体 O(n²)，稳定，空间 O(1)。</li>
+                <li><b>希尔</b>：按增量 gap 分组做插入排序，gap 逐渐缩小到 1；平均约 O(n^1.3)，最坏 O(n²)，依赖增量序列；不稳定，空间 O(1)。</li>
+              </ul>
+            </div>
+            <div class="proto-card"><h4>交换类</h4>
+              <ul class="small">
+                <li><b>冒泡</b>：相邻比较逆序交换，每趟把最大（或最小）元素“沉”到一端。带 flag 时最好 O(n)（已有序），平均/最坏 O(n²)，稳定，空间 O(1)。</li>
+                <li><b>快速</b>：选枢轴（通常取第一个元素），一趟划分把小于枢轴的放左边、大于的放右边，再递归左右子区间。平均/最好 O(n log n)，最坏 O(n²)（初始基本有序且固定选端点为枢轴），空间递归栈平均 O(log n)、最坏 O(n)，不稳定。</li>
+              </ul>
+            </div>
+            <div class="proto-card"><h4>选择类</h4>
+              <ul class="small">
+                <li><b>简单选择</b>：每趟从无序区选最小（或最大）放到有序区末尾。比较次数始终 n(n-1)/2，与初始序列无关；时间最好/平均/最坏都是 O(n²)；空间 O(1)；不稳定。</li>
+                <li><b>堆排序</b>：升序用大根堆。先 O(n) 建初堆，再反复“堆顶与末尾交换 → 调整堆”（每次 O(log n)），总 O(n log n)，空间 O(1)，不稳定。</li>
+              </ul>
+            </div>
+            <div class="proto-card"><h4>归并 / 基数</h4>
+              <ul class="small">
+                <li><b>二路归并</b>：把两个有序子区间合并为一个有序区间，自底向上或递归。每趟 O(n)，共 ⌈log₂n⌉ 趟，最好/平均/最坏 O(n log n)；需要 O(n) 辅助数组；稳定。</li>
+                <li><b>基数排序</b>：按位（LSD 低位优先）分配到 r 个桶再收集，d 位共 d 趟；时间 O(d(n+r))，空间 O(n+r)，稳定；不是基于比较的排序。</li>
+                <li><b>计数排序</b>：统计每个值出现次数后前缀和定位，时间 O(n+k)，空间 O(n+k)，稳定；k 为值域。</li>
+              </ul>
+            </div>
+          </div>
+          <div class="note red"><b>408 重点：稳定性</b> 稳定的：直接插入、折半插入（按定义）、冒泡、归并、基数、计数；<b>不稳定</b>的：希尔、快速、简单选择、堆。简单记忆“快、希、选、堆”不稳定。</div>
+        </div>
+      </section>
+
+      <!-- ========== 5 ========== -->
+      <section id="table">
+        <h2>5. 内部排序复杂度与稳定性总表</h2>
+        <div class="card">
+          <div class="table-wrap"><table>
+            <thead><tr><th>算法</th><th>最好时间</th><th>平均时间</th><th>最坏时间</th><th>空间</th><th>稳定</th><th>备注</th></tr></thead>
+            <tbody>
+              <tr><td>直接插入</td><td>O(n)</td><td>O(n²)</td><td>O(n²)</td><td>O(1)</td><td>是</td><td>基本有序时快；每次插入在有序区后移</td></tr>
+              <tr><td>折半插入</td><td>O(n log n)</td><td>O(n²)</td><td>O(n²)</td><td>O(1)</td><td>是</td><td>比较次数 O(n log n) 与初始序列无关；移动仍是 O(n²)</td></tr>
+              <tr><td>希尔</td><td>O(n log n)（依增量）</td><td>约 O(n^1.3)</td><td>O(n²)</td><td>O(1)</td><td>否</td><td>依赖增量序列；最后一个增量必须是 1</td></tr>
+              <tr><td>冒泡</td><td>O(n)</td><td>O(n²)</td><td>O(n²)</td><td>O(1)</td><td>是</td><td>带 flag 时已有序只需一趟（n-1 次比较，0 交换）</td></tr>
+              <tr><td>快速</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n²)</td><td>O(log n)（最坏 O(n)）</td><td>否</td><td>固定选端点为枢轴时，基本有序最坏</td></tr>
+              <tr><td>简单选择</td><td>O(n²)</td><td>O(n²)</td><td>O(n²)</td><td>O(1)</td><td>否</td><td>比较次数 n(n-1)/2 与初始序列无关；移动少</td></tr>
+              <tr><td>堆排序</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n log n)</td><td>O(1)</td><td>否</td><td>建初堆 O(n)，之后每次调整 O(log n)；适合 Top-K</td></tr>
+              <tr><td>二路归并</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n)</td><td>是</td><td>比较次数最坏 n log n 量级；空间需要辅助数组</td></tr>
+              <tr><td>基数排序</td><td colspan="3">O(d(n+r))</td><td>O(n+r)</td><td>是</td><td>d 位数、r 进制（桶数），LSD 稳定；非比较排序</td></tr>
+              <tr><td>计数排序</td><td colspan="3">O(n+k)</td><td>O(n+k)</td><td>是</td><td>k 为值域；非比较排序；k 大时浪费空间</td></tr>
+            </tbody>
+          </table></div>
+          <div class="note blue"><b>稳定性定义</b>：若排序前 aᵢ=aⱼ 且 aᵢ 在 aⱼ 前，排序后 aᵢ 仍能在 aⱼ 前，则算法稳定。稳定性是算法本身的性质，与待排数据无关（只要算法实现固定）。直接在逻辑上“相邻交换”的冒泡稳定；插入排序从后向前找到“不大于”key 才停，保证相等元素不越过。</div>
+        </div>
+      </section>
+
+      <!-- ========== 6 ========== -->
+      <section id="external">
+        <h2>6. 外部排序</h2>
+        <div class="card">
+          <h3>6.1 两阶段与时间组成</h3>
+          <p>待排数据太大，内存装不下，放在外存（磁盘）。外部排序基本过程：</p>
+          <ol>
+            <li><strong>生成初始归并段</strong>：把外存数据分块读入内存，用内部排序（如快排）排好写回外存，得到 r 个有序段。</li>
+            <li><strong>多路归并</strong>：每次把 k 个归并段合并成一个更大的有序段，重复直到只剩一个。可选 k 路平衡归并、败者树、置换-选择、最佳归并树。</li>
+          </ol>
+          <p>总时间 ≈ 内部排序时间 + 外存读写时间 + 内部归并时间。外存读写次数通常占主导，所以要减少归并趟数。k 路归并 r 个初始归并段的<strong>归并趟数</strong> <code>S = ⌈log_k r⌉</code>；总外存读写次数 ≈ <code>2 × S × 数据总大小 + 2 × 初始段数据大小</code>（读+写各算一次，题目按具体约定）。增大 k 可减少 S，但 k 路每次选最小记录比较次数增多。</p>
+
+          <h3>6.2 败者树（Loser Tree）</h3>
+          <p>k 路归并每次要从 k 个归并段的当前首记录中选最小者。朴素做法比较 k-1 次，每输出一个记录就重新比较，总比较次数 O(n·k)；败者树是一棵完全二叉树，叶子是 k 个归并段当前记录，<strong>内部结点记录败者（较大的）</strong>，根最终记录冠军（最小的）。</p>
+          <ul>
+            <li>建树：k−1 次比较。</li>
+            <li>每次取走冠军、换入该段下一个记录后，只需沿它到根的路径重新比较，<strong>O(log₂k) 次比较</strong>。</li>
+            <li>总内部比较次数约 O(n log k)，且 k 增大时比较次数增长变慢，所以常用败者树实现多路归并。</li>
+          </ul>
+
+          <h3>6.3 置换-选择排序（生成初始归并段）</h3>
+          <p>普通做法：内存工作区只能放 w 个记录，初始归并段长度 ≤ w。置换-选择排序：工作区满后，每次选出<strong>不小于上次输出关键字</strong>的最小记录输出，并把外存下一个记录补进工作区；直到工作区中所有记录都小于上次输出（无法继续）为止，得到一个新的初始归并段。这样初始归并段长度可超过 w，<strong>平均长度约 2w</strong>（关键字随机分布时）。</p>
+
+          <h3>6.4 最佳归并树</h3>
+          <p>初始归并段长度不同，各段 I/O 次数取决于它在归并树中的层数（叶子深度）。要使总读写次数最少，相当于构造<strong>k 叉哈夫曼树</strong>：以各段长度为权，每次取 k 个最小权合并，WPL 最小即 I/O 最少。若初始归并段数 r 不满足 <code>(r−1) mod (k−1)=0</code>，需补虚段（长度为 0），虚段数量 = <code>(k−1 − (r−1) mod (k−1)) mod (k−1)</code>；虚段应放在最底层（与长度较小的段一起合并），注意构造时虚段不能中途单独出现。</p>
+          <div class="note">例：r=5，k=3 路归并。(5−1) mod (3−1)=4 mod 2=0，不需要补虚段；若 r=4，k=3：(4−1) mod 2=1，需补 1 个虚段凑成 (3−1)=2 的倍数。虚段权为 0，放在最底层。</div>
+        </div>
+      </section>
+
+      <!-- ========== 7 ========== -->
+      <section id="exam">
+        <h2>7. 真题风格例题与自测</h2>
+        <div class="card">
+          <details class="fold"><summary>例 1：折半查找判定树与 ASL</summary><div class="fold-body">
+            <p>有序顺序表 {7,10,13,16,19,29,32,33,37,41,43}（n=11），按 mid=⌊(low+high)/2⌋ 构造折半查找判定树，求查找成功 ASL。</p>
+            <p>判定树：根 mid=6（值 29），左子树 {7,10,13,16,19} 根 13（下标 2），右子树 {32,33,37,41,43} 根 37（下标 8）… 最终第 1 层 1 个、第 2 层 2 个、第 3 层 4 个、第 4 层 4 个。ASL 成功 = (1×1+2×2+3×4+4×4)/11 = 33/11 = <b>3</b>。</p>
+          </div></details>
+          <details class="fold"><summary>例 2：哈希表 ASL 计算（线性探测）</summary><div class="fold-body">
+            <p>表长 m=10，H(key)=key mod 10，线性探测，依次插入 12、22、32、10、20。求查找成功 ASL。</p>
+            <p>位置：12 在 2（1 次比较）；22 在 3（探测 2→3，2 次）；32 在 4（探测 2→3→4，3 次）；10 在 0（1 次）；20 在 1（探测 0→1，2 次）。ASL成功 = (1+2+3+1+2)/5 = 9/5 = <b>1.8</b>。</p>
+            <p>查找失败 ASL（按题目“探测到空位置”计数）：H=0 需比较 6 次（0,1,2,3,4 占用，5 空），H=1 需 5 次，H=2 需 4 次，H=3 需 3 次，H=4 需 2 次，H=5~9 各 1 次；ASL失败 = (6+5+4+3+2+1+1+1+1+1)/10 = 25/10 = 2.5。不同教材对“是否把空单元那次算作比较”有差异，考试时按题目/教材定义。</p>
+          </div></details>
+          <details class="fold"><summary>例 3：排序的一趟结果</summary><div class="fold-body">
+            <p>对 {49, 38, 65, 97, 76, 13, 27, 49'} 做升序排序：</p>
+            <ul>
+              <li>直接插入排序一趟（插入 38）：{38, 49, 65, 97, 76, 13, 27, 49'}</li>
+              <li>冒泡排序一趟（从前往后，大者下沉）：{38, 49, 65, 76, 13, 27, 49', 97}</li>
+              <li>快速排序一趟（取 49 为枢轴，挖坑填数法）：{27, 38, 13, 49, 76, 97, 65, 49'}</li>
+              <li>简单选择排序一趟：{13, 38, 65, 97, 76, 49, 27, 49'}（把最小 13 与第一个交换）</li>
+            </ul>
+            <p class="small">快速排序结果与枢轴选取和划分算法有关，408 一般考“给一趟结果判断是哪种排序”或“手工模拟”。建议用本页动画验证。</p>
+          </div></details>
+          <details class="fold"><summary>例 4：外部排序最佳归并树</summary><div class="fold-body">
+            <p>有 4 个初始归并段，长度分别为 9、12、18、25（单位：块），做 3 路归并，求最少 I/O 次数（以 WPL 计）。</p>
+            <p>r=4，k=3：(r−1) mod (k−1) = 3 mod 2 = 1 ≠ 0，需补 1 个长度为 0 的虚段，得到权 {0,9,12,18,25}。构造 3 叉哈夫曼树：先合并 0+9+12=21，再合并 18+25+21=64。WPL = 21 + 64 = 85（也可按叶子深度加权：9×2+12×2+18×1+25×1? 注意 18、25 在最底层？ 树结构：根 64，孩子 18、25、21；21 的孩子 0、9、12。深度：9、12 深度 2（21→根），18、25 深度 1。WPL=9×2+12×2+18×1+25×1=42+18+25=85 ✓）。最少 I/O 次数（以 WPL 计）= 85 块（读写次数按题目定义乘 2）。</p>
+          </div></details>
+
+          <h3>自测</h3>
+          <div class="quiz" data-answer="B">
+            <div class="q">1. 对长度 n 的有序顺序表做折半查找，最坏情况下比较次数是？</div>
+            <div class="opts"><button class="opt" data-k="A">A. n</button><button class="opt" data-k="B">B. ⌈log₂(n+1)⌉</button><button class="opt" data-k="C">C. ⌊log₂n⌋</button><button class="opt" data-k="D">D. (n+1)/2</button></div>
+            <div class="explain">折半查找判定树高度为 ⌈log₂(n+1)⌉，最坏比较次数等于树高；n=11 时为 4。</div>
+          </div>
+          <div class="quiz" data-answer="C">
+            <div class="q">2. 下列排序算法中，不稳定的是？</div>
+            <div class="opts"><button class="opt" data-k="A">A. 直接插入排序</button><button class="opt" data-k="B">B. 二路归并排序</button><button class="opt" data-k="C">C. 希尔排序</button><button class="opt" data-k="D">D. 基数排序</button></div>
+            <div class="explain">稳定的：直接插入、冒泡、归并、基数、计数；不稳定的：希尔、快速、简单选择、堆。</div>
+          </div>
+          <div class="quiz" data-answer="D">
+            <div class="q">3. 快速排序在下列哪种情况下最坏时间复杂度为 O(n²)？</div>
+            <div class="opts"><button class="opt" data-k="A">A. 待排序列完全随机</button><button class="opt" data-k="B">B. 待排序列逆序，且每次选中间元素为枢轴</button><button class="opt" data-k="C">C. 待排序列元素全部相等且用三数取中</button><button class="opt" data-k="D">D. 待排序列基本有序，且每次都取第一个元素为枢轴</button></div>
+            <div class="explain">固定取端点作枢轴时，基本有序会使划分极不均匀（一侧为空），递归深度 O(n)，时间 O(n²)。</div>
+          </div>
+          <div class="quiz" data-answer="A">
+            <div class="q">4. 散列表的平均查找长度主要取决于？</div>
+            <div class="opts"><button class="opt" data-k="A">A. 装填因子 α 和冲突处理方法</button><button class="opt" data-k="B">B. 表中记录数 n 的绝对值</button><button class="opt" data-k="C">C. 关键字的个数和表长之和</button><button class="opt" data-k="D">D. 关键字的类型</button></div>
+            <div class="explain">在哈希函数均匀的前提下，ASL 只与 α（n/m）和冲突处理方法有关，不直接依赖 n。</div>
+          </div>
+          <div class="quiz" data-answer="B">
+            <div class="q">5. 下列关于外部排序败者树的说法，正确的是？</div>
+            <div class="opts"><button class="opt" data-k="A">A. 败者树的根结点记录的是败者</button><button class="opt" data-k="B">B. 败者树每次输出最小记录后，只需沿路径向上调整，O(log₂k) 次比较</button><button class="opt" data-k="C">C. 败者树可以减少外存读写次数</button><button class="opt" data-k="D">D. 败者树只适用于 2 路归并</button></div>
+            <div class="explain">败者树内部结点记录败者，根记录冠军（最小者）；它减少的是内部比较次数而不是 I/O 次数，适合多路（k 路）归并。</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<footer id="sitefoot"></footer>
+<script src="assets/common.js"></script>
+<script>
+const { $, $$, svgEl } = Site;
+const logTo = (el, msg) => { const d = $(el); d.textContent += '\n' + msg; d.scrollTop = d.scrollHeight; };
+
+/* ===== 本章思维导图 ===== */
+Site.chapterMap($('#chapterMap'), {
+  t: '查找与排序',
+  d: '查找的 ASL、哈希冲突处理与八种内部排序的比较次数、移动次数、稳定性和适用场景。',
+  c: [
+    { t: '静态查找', href: 'ds-search-sort.html#seq-bs', d: '顺序查找、折半查找、分块查找；重点在判定树与 ASL。', c: [
+      { t: '顺序与分块', d: '顺序成功 ASL=(n+1)/2；分块查找块间有序、块内无序，ASL≈√n。', href: 'ds-search-sort.html#seq-bs' },
+      { t: '折半查找', d: '仅限有序顺序表；判定树高度 ⌈log2(n+1)⌉；只支持随机存取结构。', href: 'ds-search-sort.html#seq-bs' }
+    ] },
+    { t: '散列表', href: 'ds-search-sort.html#hash', d: '哈希函数、冲突处理与 ASL；ASL 只与装填因子和处理方法有关。', c: [
+      { t: '构造与冲突', d: '除留余数法；线性探测会堆积；拉链法不堆积可删除；删除要打标记。', href: 'ds-search-sort.html#hash' },
+      { t: '装填因子与 ASL', d: 'α=n/m；成功 ASL 与失败 ASL 要按探测次数逐项统计。', href: 'ds-search-sort.html#hash' }
+    ] },
+    { t: '插入与交换排序', href: 'ds-search-sort.html#sort', d: '直接插入、折半插入、希尔、冒泡、快速排序的过程与复杂度。', c: [
+      { t: '插入排序', d: '直接插入 O(n²) 稳定；折半插入比较 O(n log n) 但移动 O(n²)；希尔不稳定。', href: 'ds-search-sort.html#sort' },
+      { t: '交换排序', d: '冒泡稳定 O(n²)；快排平均 O(n log n)、最坏 O(n²)，不稳定。', href: 'ds-search-sort.html#sort' }
+    ] },
+    { t: '选择与归并', href: 'ds-search-sort.html#table', d: '简单选择、堆排序、二路归并以及复杂度与稳定性总表。', c: [
+      { t: '选择与堆', d: '简单选择比较次数固定 n(n-1)/2；堆排序建初堆 O(n)，总 O(n log n)，不稳定。', href: 'ds-search-sort.html#table' },
+      { t: '归并排序', d: '每趟 O(n)，共 ⌈log2 n⌉ 趟，O(n log n)，需要 O(n) 辅助空间，稳定。', href: 'ds-search-sort.html#table' }
+    ] },
+    { t: '基数与外部排序', href: 'ds-search-sort.html#external', d: '基数/计数排序与外部排序。', c: [
+      { t: '基数与计数', d: '基数排序 O(d(n+r))、稳定；计数排序 O(n+k)、稳定；都不是比较排序。', href: 'ds-search-sort.html#table' },
+      { t: '外部排序', d: '败者树减少比较；置换-选择生成初始归并段；最佳归并树（k 叉哈夫曼树）。', href: 'ds-search-sort.html#external' }
+    ] }
+  ]
+}, $('#chapterMapDetail'));
+
+function Stepper(prefix, delay) {
+  const el = id => document.getElementById(prefix + id);
+  const prev = el('Prev'), next = el('Next'), auto = el('Auto'), reset = el('Reset'), info = el('Info');
+  let steps = [], render = null, idx = 0, timer = null, d = delay || 200;
+  const stop = () => { if (timer) { clearInterval(timer); timer = null; } };
+  const show = k => {
+    if (!steps.length || !render) return;
+    idx = Math.max(0, Math.min(steps.length - 1, k));
+    render(steps[idx], idx);
+    info.textContent = `步骤 ${idx + 1} / ${steps.length}`;
+  };
+  prev.onclick = () => { stop(); show(idx - 1); };
+  next.onclick = () => { stop(); show(idx + 1); };
+  auto.onclick = () => {
+    if (timer) { stop(); return; }
+    if (idx >= steps.length - 1) show(0);
+    timer = setInterval(() => { if (idx >= steps.length - 1) { stop(); return; } show(idx + 1); }, d);
+  };
+  reset.onclick = () => { stop(); show(0); };
+  return {
+    set(list, fn, newDelay) { stop(); steps = list; render = fn; if (newDelay) d = newDelay; show(0); },
+    refresh() { stop(); show(idx); },
+    stop
+  };
+}
+
+/* ================= 折半查找 ================= */
+let BIN = [7, 10, 13, 16, 19, 29, 32, 33, 37, 41, 43];
+let bsRun = 0;
+function renderBs(low, high, mid, foundIdx) {
+  const box = $('#bsCells'); box.innerHTML = '';
+  BIN.forEach((v, i) => {
+    const d = document.createElement('div');
+    let cls = 'cell filled';
+    if (i === foundIdx) cls += ' good';
+    else if (i === mid) cls += ' hl';
+    if (i === low) cls += ' good';
+    if (i === high) cls += ' bad';
+    d.className = cls;
+    d.innerHTML = `<span class="idx">${i}</span>${v}`;
+    box.appendChild(d);
+  });
+  $('#bsLow').textContent = low >= 0 && low < BIN.length ? low : '-';
+  $('#bsMid').textContent = mid >= 0 ? mid : '-';
+  $('#bsHigh').textContent = high >= 0 && high < BIN.length ? high : '-';
+}
+$('#bsRun').onclick = async () => {
+  const arr = $('#bsArr').value.split(/[,\s，]+/).filter(Boolean).map(Number).filter(x => !isNaN(x));
+  if (!arr.length) { $('#bsLog').textContent = '请输入有序表。'; return; }
+  for (let i = 1; i < arr.length; i++) if (arr[i] < arr[i - 1]) { $('#bsLog').textContent = '折半查找要求表是有序的：请按升序输入。'; return; }
+  BIN = arr;
+  const key = parseFloat($('#bsKey').value);
+  if (isNaN(key)) { $('#bsLog').textContent = '请输入要查找的 key。'; return; }
+  const my = ++bsRun;
+  let low = 0, high = BIN.length - 1, cmp = 0;
+  $('#bsLog').textContent = `在有序表 [${BIN.join(', ')}] 中查找 ${key}。`;
+  $('#bsResult').textContent = '查找中…'; $('#bsCmp').textContent = 0;
+  while (low <= high) {
+    if (my !== bsRun) return;
+    const mid = Math.floor((low + high) / 2);
+    cmp++; $('#bsCmp').textContent = cmp;
+    renderBs(low, high, mid, -1);
+    logTo('#bsLog', `第 ${cmp} 次比较：mid=⌊(${low}+${high})/2⌋=${mid}，a[${mid}]=${BIN[mid]} 与 ${key} 比较 → ${BIN[mid] === key ? '相等，找到' : (BIN[mid] > key ? 'key 小，high=mid-1' : 'key 大，low=mid+1')}`);
+    await Site.sleep(550);
+    if (my !== bsRun) return;
+    if (BIN[mid] === key) {
+      renderBs(low, high, mid, mid);
+      $('#bsResult').textContent = `✓ 找到，下标 ${mid}，比较 ${cmp} 次`;
+      logTo('#bsLog', `✓ 查找成功！${key} 位于下标 ${mid}，共比较 ${cmp} 次。`);
+      return;
+    } else if (BIN[mid] > key) high = mid - 1; else low = mid + 1;
+    renderBs(low, high, -1, -1);
+    await Site.sleep(250);
+  }
+  if (my !== bsRun) return;
+  renderBs(low, high, -1, -1);
+  $('#bsResult').textContent = `✗ 失败，比较 ${cmp} 次`;
+  logTo('#bsLog', `✗ low=${low} > high=${high}，区间为空，查找失败，共比较 ${cmp} 次。`);
+};
+$('#bsReset').onclick = () => { bsRun++; BIN = [7, 10, 13, 16, 19, 29, 32, 33, 37, 41, 43]; $('#bsArr').value = BIN.join(','); renderBs(0, BIN.length - 1, -1, -1); $('#bsCmp').textContent = 0; $('#bsResult').textContent = '未开始'; $('#bsLow').textContent = $('#bsHigh').textContent = $('#bsMid').textContent = '-'; $('#bsLog').textContent = '已重置。'; };
+renderBs(0, BIN.length - 1, -1, -1);
+
+function drawBsTree() {
+  const svg = $('#bsTreeSvg'); if (!svg) return;
+  const arr = [7, 10, 13, 16, 19, 29, 32, 33, 37, 41, 43];
+  function build(lo, hi) { if (lo > hi) return null; const mid = Math.floor((lo + hi) / 2); return { i: mid, v: arr[mid], l: build(lo, mid - 1), r: build(mid + 1, hi) }; }
+  const root = build(0, arr.length - 1);
+  const items = []; let idx = 0, maxD = 0;
+  (function walk(n, d) { if (!n) return; walk(n.l, d + 1); items.push({ n, x: 46 + idx * 62, y: 36 + d * 62, d }); idx++; maxD = Math.max(maxD, d); walk(n.r, d + 1); })(root, 0);
+  const W = Math.max(700, idx * 62 + 70), H = (maxD + 1) * 62 + 46;
+  svg.innerHTML = ''; svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
+  const pos = new Map(); items.forEach(it => pos.set(it.n, it));
+  for (const it of items) for (const c of [it.n.l, it.n.r]) if (c) { const p = pos.get(c); svg.appendChild(svgEl('line', { x1: it.x, y1: it.y, x2: p.x, y2: p.y, stroke: 'var(--line-strong)', 'stroke-width': 1.6 })); }
+  for (const it of items) {
+    svg.appendChild(svgEl('circle', { cx: it.x, cy: it.y, r: 19, fill: 'var(--panel)', stroke: 'var(--accent)', 'stroke-width': 1.8 }));
+    svg.appendChild(svgEl('text', { x: it.x, y: it.y + 4.5, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: 'var(--text)' }, String(it.n.v)));
+    svg.appendChild(svgEl('text', { x: it.x, y: it.y + 34, 'text-anchor': 'middle', 'font-size': 10.5, fill: 'var(--muted)' }, '第 ' + (it.d + 1) + ' 层'));
+  }
+}
+drawBsTree();
+
+/* ================= 散列表 ================= */
+let hashState = null, hashRun = 0;
+let hashHL = { cells: new Set(), bucket: null, chainIdx: null };
+function makeHashState() {
+  const m = parseInt($('#hashM').value), mode = $('#hashMethod').value;
+  return { m, mode, arr: new Array(m).fill(null), buckets: Array.from({ length: m }, () => []), keys: [] };
+}
+function hashFindRaw(st, key) {
+  const base = ((key % st.m) + st.m) % st.m;
+  if (st.mode === 'linear') {
+    let pos = base, probes = 0; const path = [];
+    while (true) {
+      const v = st.arr[pos]; probes++; path.push(pos);
+      if (v === null) return { found: false, probes, path, base };
+      if (v === key) return { found: true, probes, path, base, pos };
+      pos = (pos + 1) % st.m;
+      if (pos === base) return { found: false, probes, path, base, fullLoop: true };
+    }
+  }
+  const b = st.buckets[base], idx = b.indexOf(key);
+  return { found: idx >= 0, probes: idx >= 0 ? idx + 1 : b.length, bucket: base, index: idx, path: [], base };
+}
+function hashInsertRaw(st, key) {
+  if (hashFindRaw(st, key).found) return { ok: false, duplicate: true };
+  const base = ((key % st.m) + st.m) % st.m;
+  if (st.mode === 'linear') {
+    let pos = base, probes = 0;
+    while (st.arr[pos] !== null && st.arr[pos] !== 'DEL') {
+      probes++; pos = (pos + 1) % st.m;
+      if (pos === base) return { ok: false, full: true };
+    }
+    probes++; st.arr[pos] = key; st.keys.push(key);
+    return { ok: true, probes, pos, base };
+  }
+  const b = st.buckets[base];
+  b.push(key); st.keys.push(key);
+  return { ok: true, probes: b.length, bucket: base, base };
+}
+function hashStatsOf(st) {
+  const n = st.keys.length;
+  let sum = 0;
+  st.keys.forEach(k => { const r = hashFindRaw(st, k); sum += r.probes; });
+  let aslFail = null;
+  if (st.mode === 'linear') {
+    let total = 0, possible = true;
+    for (let h = 0; h < st.m; h++) {
+      let pos = h, probes = 0, guard = 0;
+      while (st.arr[pos] !== null) {
+        probes++; pos = (pos + 1) % st.m;
+        if (++guard >= st.m) { possible = false; break; }
+      }
+      if (!possible) break;
+      probes++; total += probes;
+    }
+    if (possible) aslFail = total / st.m;
+  }
+  return { n, alpha: n / st.m, aslSuccess: n ? sum / n : null, aslFail };
+}
+function fmtNum(x) { return x === null ? '—' : x.toFixed(3).replace(/\.?0+$/, ''); }
+function updateHashStats() {
+  const st = hashState, s = hashStatsOf(st);
+  let html = `<span class="chip">记录数 <b>${s.n}</b></span><span class="chip">装填因子 α=<b>${(s.n / st.m).toFixed(2)}</b></span>`;
+  if (s.n) {
+    html += `<span class="chip">ASL成功=<b>${fmtNum(s.aslSuccess)}</b></span>`;
+    if (st.mode === 'linear') {
+      if (s.aslFail !== null) html += `<span class="chip">ASL失败=<b>${fmtNum(s.aslFail)}</b>（含探测到空单元）</span>`;
+      else html += '<span class="chip">表已满，无法统计失败 ASL</span>';
+    } else {
+      html += '<span class="chip">链地址法：按每个关键字在链表中的位置统计成功 ASL</span>';
+    }
+  } else {
+    html += '<span class="chip">空表</span>';
+  }
+  $('#hashStats').innerHTML = html;
+}
+function renderHash() {
+  const st = hashState;
+  $('#hashLinearWrap').style.display = st.mode === 'linear' ? '' : 'none';
+  $('#hashChainWrap').style.display = st.mode === 'chain' ? '' : 'none';
+  const lbox = $('#hashLinearBox'); lbox.innerHTML = '';
+  for (let i = 0; i < st.m; i++) {
+    const d = document.createElement('div');
+    const v = st.arr[i];
+    let cls = 'cell';
+    if (v === 'DEL') cls += ' dim';
+    else if (v !== null) cls += ' filled';
+    if (hashHL.cells.has(i)) cls += ' hl';
+    d.className = cls;
+    d.innerHTML = `<span class="idx">${i}</span>${v === 'DEL' ? '×' : (v !== null ? v : '·')}`;
+    lbox.appendChild(d);
+  }
+  const cbox = $('#hashChainBox');
+  let h = '';
+  for (let i = 0; i < st.m; i++) {
+    const rowHl = hashHL.bucket === i;
+    h += `<div class="chain" style="${rowHl ? 'background:var(--accent2-soft);border-radius:8px;padding:2px 6px;' : ''}"><span class="rowlabel">${i}</span><span class="arrow">→</span>`;
+    st.buckets[i].forEach((k, j) => {
+      const nodeHl = rowHl && hashHL.chainIdx === j;
+      h += `<div class="node ${nodeHl ? 'hl' : ''}"><span class="k">${k}</span></div><span class="arrow">→</span>`;
+    });
+    h += '<span class="arrow">∧</span></div>';
+  }
+  cbox.innerHTML = h;
+}
+function parseHashKeys() {
+  return $('#hashKeys').value.split(/[,\s，]+/).filter(Boolean).map(Number).filter(x => !isNaN(x));
+}
+function loadHashDemo() {
+  hashRun++;
+  hashState = makeHashState();
+  hashHL = { cells: new Set(), bucket: null, chainIdx: null };
+  const st = hashState, logs = [];
+  parseHashKeys().forEach(k => {
+    const r = hashInsertRaw(st, k);
+    if (r.ok) logs.push(st.mode === 'linear' ? `${k}→位置 ${r.pos}（${r.probes} 次）` : `${k}→桶 ${r.bucket}（链长 ${r.probes}）`);
+  });
+  renderHash(); updateHashStats();
+  return logs;
+}
+$('#hashM').onchange = () => {
+  const logs = loadHashDemo();
+  $('#hashLog').textContent = `表长改为 m=${hashState.m}，已按输入序列预置：${logs.join('；')}。H(key)=key mod ${hashState.m}。`;
+};
+$('#hashMethod').onchange = () => {
+  const logs = loadHashDemo();
+  $('#hashLog').textContent = `已切换到${hashState.mode === 'linear' ? '线性探测' : '拉链法'}并预置示例：${logs.join('；')}。`;
+};
+$('#hashClear').onclick = () => {
+  hashRun++; hashState = makeHashState(); hashHL = { cells: new Set(), bucket: null, chainIdx: null };
+  renderHash(); updateHashStats(); $('#hashLog').textContent = '已清空散列表。可点击「重新插入（动画）」按输入序列演示探测过程。';
+};
+$('#hashRun').onclick = async () => {
+  const keys = parseHashKeys();
+  if (!keys.length) { $('#hashLog').textContent = '请输入关键字序列。'; return; }
+  const my = ++hashRun;
+  hashState = makeHashState();
+  hashHL = { cells: new Set(), bucket: null, chainIdx: null };
+  const st = hashState;
+  renderHash(); updateHashStats();
+  let log = `表长 m=${st.m}，H(key)=key mod ${st.m}，${st.mode === 'linear' ? '线性探测：冲突时向后探测，删除保留「×」标记' : '拉链法：同义词挂到同一桶的链表'}。`;
+  $('#hashLog').textContent = log;
+  for (const key of keys) {
+    if (my !== hashRun) return;
+    hashHL = { cells: new Set(), bucket: null, chainIdx: null };
+    const base = ((key % st.m) + st.m) % st.m;
+    if (st.mode === 'linear') {
+      let pos = base, probes = 0, dup = false, full = false;
+      while (st.arr[pos] !== null && st.arr[pos] !== 'DEL') {
+        if (st.arr[pos] === key) { dup = true; break; }
+        probes++; hashHL.cells.add(pos); renderHash();
+        log += `\n${key}：H=${base}，位置 ${pos} 被 ${st.arr[pos]} 占用，线性探测下一格。`;
+        $('#hashLog').textContent = log;
+        await Site.sleep(280); if (my !== hashRun) return;
+        pos = (pos + 1) % st.m;
+        if (pos === base) { full = true; break; }
+      }
+      if (dup) { log += `\n${key} 已存在，跳过。`; $('#hashLog').textContent = log; continue; }
+      if (full) { log += `\n表已满，${key} 无法插入。`; $('#hashLog').textContent = log; continue; }
+      probes++; st.arr[pos] = key; st.keys.push(key); hashHL.cells.add(pos); renderHash(); updateHashStats();
+      log += `\n${key}：探测 ${probes} 次后放入位置 ${pos}。`;
+      $('#hashLog').textContent = log;
+      await Site.sleep(280); if (my !== hashRun) return;
+    } else {
+      const bucket = st.buckets[base];
+      if (bucket.includes(key)) { log += `\n${key} 已存在，跳过。`; $('#hashLog').textContent = log; continue; }
+      bucket.push(key); st.keys.push(key);
+      hashHL.bucket = base; hashHL.chainIdx = bucket.length - 1; renderHash(); updateHashStats();
+      log += `\n${key}：H=${base}，挂入桶 ${base} 链表末尾（查找需比较 ${bucket.length} 次）。`;
+      $('#hashLog').textContent = log;
+      await Site.sleep(260); if (my !== hashRun) return;
+    }
+  }
+  if (my !== hashRun) return;
+  updateHashStats();
+  log += '\n插入完成。';
+  $('#hashLog').textContent = log;
+};
+$('#hashSearchBtn').onclick = () => {
+  const key = parseInt($('#hashKey').value);
+  if (isNaN(key)) { $('#hashLog').textContent = '请输入要查找的关键字。'; return; }
+  const st = hashState, res = hashFindRaw(st, key);
+  hashHL = { cells: new Set(res.path), bucket: res.bucket !== undefined ? res.bucket : null, chainIdx: res.found && st.mode === 'chain' ? res.index : null };
+  renderHash();
+  const route = st.mode === 'linear' ? res.path.join(' → ') : `桶 ${res.bucket} 链表前 ${res.probes} 个结点`;
+  $('#hashLog').textContent = `查找 ${key}：H=${((key % st.m) + st.m) % st.m}，比较 ${res.probes} 次，${res.found ? '查找成功' : '查找失败'}。经过：${route}。` + (st.mode === 'linear' && res.found ? '' : '');
+};
+$('#hashDeleteBtn').onclick = () => {
+  const key = parseInt($('#hashKey').value);
+  if (isNaN(key)) { $('#hashLog').textContent = '请输入要删除的关键字。'; return; }
+  const st = hashState, res = hashFindRaw(st, key);
+  if (!res.found) {
+    hashHL = { cells: new Set(res.path), bucket: res.bucket !== undefined ? res.bucket : null, chainIdx: null };
+    renderHash();
+    $('#hashLog').textContent = `删除 ${key}：未找到该关键字，比较 ${res.probes} 次。`;
+    return;
+  }
+  if (st.mode === 'linear') {
+    st.arr[res.pos] = 'DEL';
+    $('#hashLog').textContent = `删除 ${key}：把位置 ${res.pos} 置为已删除标记「×」，而不是直接置空——否则从该位置开始的探测链会被「空单元」截断，后面的同义词将查找失败。`;
+  } else {
+    st.buckets[res.bucket].splice(res.index, 1);
+    $('#hashLog').textContent = `删除 ${key}：从桶 ${res.bucket} 的链表中移除（链地址法可以直接删除结点）。`;
+  }
+  st.keys = st.keys.filter(k => k !== key);
+  hashHL = { cells: new Set(), bucket: null, chainIdx: null };
+  renderHash(); updateHashStats();
+};
+const hashDemoLogs = loadHashDemo();
+$('#hashLog').textContent = `已预置线性探测示例（m=${hashState.m}，关键字 12,22,32,10,20）：${hashDemoLogs.join('；')}。可查找、删除（留下「×」标记）或重新插入演示探测过程。`;
+
+/* ================= 排序动画 ================= */
+function makeRec(init) {
+  const rec = { arr: init.slice(), steps: [], cmp: 0, move: 0 };
+  rec.snap = (note, hl = [], sw = []) => rec.steps.push({ arr: rec.arr.slice(), hl: hl.slice(), sw: sw.slice(), cmp: rec.cmp, move: rec.move, note });
+  rec.snap('初始序列');
+  return rec;
+}
+function sortBubble(input) {
+  const r = makeRec(input), a = r.arr, n = a.length;
+  for (let i = 0; i < n - 1; i++) {
+    let swapped = false;
+    for (let j = 0; j < n - 1 - i; j++) {
+      const x = a[j], y = a[j + 1]; r.cmp++;
+      if (x > y) { a[j] = y; a[j + 1] = x; r.move++; swapped = true; r.snap(`比较 a[${j}]=${x} 与 a[${j + 1}]=${y}：逆序，交换`, [j, j + 1], [j, j + 1]); }
+      else r.snap(`比较 a[${j}]=${x} 与 a[${j + 1}]=${y}：顺序正确，不交换`, [j, j + 1]);
+    }
+    if (!swapped) { r.snap(`第 ${i + 1} 趟没有交换：序列已有序，提前结束`); break; }
+    r.snap(`第 ${i + 1} 趟结束：最大值沉到 a[${n - 1 - i}]`);
+  }
+  r.snap('冒泡排序完成');
+  return r.steps;
+}
+function sortInsertion(input) {
+  const r = makeRec(input), a = r.arr, n = a.length;
+  for (let i = 1; i < n; i++) {
+    const key = a[i]; let j = i - 1;
+    r.snap(`取待插入元素 a[${i}]=${key}，在有序区 a[0..${i - 1}] 中从后向前找位置`, [i]);
+    while (j >= 0) {
+      r.cmp++;
+      if (a[j] > key) { a[j + 1] = a[j]; r.move++; r.snap(`a[${j}]=${a[j]} > ${key}，后移到 a[${j + 1}]`, [j, j + 1], [j + 1]); j--; }
+      else { r.snap(`a[${j}]=${a[j]} ≤ ${key}，停止后移`, [j, j + 1]); break; }
+    }
+    a[j + 1] = key; r.move++; r.snap(`把 ${key} 放入 a[${j + 1}]`, [j + 1]);
+  }
+  r.snap('直接插入排序完成');
+  return r.steps;
+}
+function sortSelection(input) {
+  const r = makeRec(input), a = r.arr, n = a.length;
+  for (let i = 0; i < n - 1; i++) {
+    let min = i;
+    r.snap(`第 ${i + 1} 趟：在 a[${i}..${n - 1}] 中选最小`, [i]);
+    for (let j = i + 1; j < n; j++) {
+      r.cmp++;
+      if (a[j] < a[min]) min = j;
+      r.snap(`比较 a[${j}]=${a[j]} 与当前最小 a[${min}]=${a[min]}`, [min, j]);
+    }
+    if (min !== i) { const x = a[i]; a[i] = a[min]; a[min] = x; r.move++; r.snap(`最小值 ${a[i]} 与 a[${i}] 原值 ${a[min]} 交换`, [i, min], [i, min]); }
+    else r.snap(`a[${i}] 已是最小值，不交换`, [i]);
+  }
+  r.snap('简单选择排序完成');
+  return r.steps;
+}
+function sortShell(input) {
+  const r = makeRec(input), a = r.arr, n = a.length; let gap = Math.floor(n / 2);
+  while (gap >= 1) {
+    r.snap(`增量 gap=${gap}：对相隔 gap 的元素分组做直接插入排序`);
+    for (let i = gap; i < n; i++) {
+      const key = a[i]; let j = i;
+      while (j - gap >= 0) {
+        r.cmp++;
+        if (a[j - gap] > key) { a[j] = a[j - gap]; r.move++; r.snap(`gap=${gap}：a[${j - gap}]=${a[j - gap]} 后移 gap 位到 a[${j}]`, [j - gap, j], [j]); j -= gap; }
+        else { r.snap(`gap=${gap}：a[${j - gap}]=${a[j - gap]} ≤ ${key}，停止`, [j - gap, j]); break; }
+      }
+      a[j] = key; r.move++; r.snap(`gap=${gap}：把 ${key} 放入 a[${j}]`, [j]);
+    }
+    gap = Math.floor(gap / 2);
+  }
+  r.snap('希尔排序完成（最后一个增量必须是 1）');
+  return r.steps;
+}
+function sortQuick(input) {
+  const r = makeRec(input), a = r.arr, n = a.length;
+  function qs(lo, hi) {
+    if (lo >= hi) return;
+    const pivot = a[lo]; let i = lo, j = hi;
+    r.snap(`划分区间 [${lo},${hi}]，取 a[${lo}]=${pivot} 为枢轴`, [lo]);
+    while (i < j) {
+      while (i < j) { r.cmp++; if (a[j] < pivot) break; j--; }
+      if (i < j) { a[i] = a[j]; r.move++; r.snap(`右边找到 ${a[i]} < ${pivot}，填入左坑 a[${i}]`, [i, j], [i]); i++; }
+      while (i < j) { r.cmp++; if (a[i] > pivot) break; i++; }
+      if (i < j) { a[j] = a[i]; r.move++; r.snap(`左边找到 ${a[j]} > ${pivot}，填入右坑 a[${j}]`, [i, j], [j]); j--; }
+    }
+    a[i] = pivot; r.move++; r.snap(`枢轴 ${pivot} 归位到 a[${i}]：左边 ≤ 它，右边 ≥ 它`, [i]);
+    qs(lo, i - 1); qs(i + 1, hi);
+  }
+  qs(0, n - 1);
+  r.snap('快速排序完成');
+  return r.steps;
+}
+function sortMerge(input) {
+  const r = makeRec(input), a = r.arr, n = a.length, tmp = new Array(n);
+  function ms(lo, hi) {
+    if (lo >= hi) return;
+    const mid = (lo + hi) >> 1;
+    ms(lo, mid); ms(mid + 1, hi);
+    for (let k = lo; k <= hi; k++) tmp[k] = a[k];
+    let i = lo, j = mid + 1, k = lo;
+    while (i <= mid && j <= hi) {
+      r.cmp++;
+      if (tmp[i] <= tmp[j]) a[k] = tmp[i++]; else a[k] = tmp[j++];
+      r.move++; r.snap(`合并 [${lo},${mid}] 与 [${mid + 1},${hi}]：写入 a[${k}]=${a[k]}`, [k], [k]); k++;
+    }
+    while (i <= mid) { a[k] = tmp[i++]; r.move++; r.snap(`合并：左半剩余写入 a[${k}]=${a[k]}`, [k], [k]); k++; }
+    while (j <= hi) { a[k] = tmp[j++]; r.move++; r.snap(`合并：右半剩余写入 a[${k}]=${a[k]}`, [k], [k]); k++; }
+    r.snap(`区间 [${lo},${hi}] 合并有序`);
+  }
+  ms(0, n - 1);
+  r.snap('二路归并排序完成');
+  return r.steps;
+}
+function sortHeap(input) {
+  const r = makeRec(input), a = r.arr, n = a.length;
+  function sift(root, end) {
+    let i = root;
+    while (2 * i + 1 <= end) {
+      let child = 2 * i + 1;
+      if (child + 1 <= end) { r.cmp++; if (a[child] < a[child + 1]) child++; }
+      r.cmp++;
+      if (a[i] < a[child]) { const x = a[i]; a[i] = a[child]; a[child] = x; r.move++; r.snap(`父结点比孩子小：交换 a[${i}] 与 a[${child}]，继续向下调整`, [i, child], [i, child]); i = child; }
+      else { r.snap(`父结点已不小于较大的孩子 a[${child}]，调整结束`, [i, child]); break; }
+    }
+  }
+  for (let i = Math.floor(n / 2) - 1; i >= 0; i--) { r.snap(`建初堆：从最后一个非叶结点 a[${i}]=${a[i]} 向下调整`); sift(i, n - 1); }
+  r.snap('大根堆建立完成：堆顶 a[0] 是最大值');
+  for (let end = n - 1; end > 0; end--) {
+    const x = a[0]; a[0] = a[end]; a[end] = x; r.move++;
+    r.snap(`堆顶最大值 ${a[end]} 与 a[${end}] 交换，a[${end}] 归位`, [0, end], [0, end]);
+    sift(0, end - 1);
+  }
+  r.snap('堆排序完成');
+  return r.steps;
+}
+const SORT_ALGOS = { bubble: sortBubble, insertion: sortInsertion, selection: sortSelection, shell: sortShell, quick: sortQuick, merge: sortMerge, heap: sortHeap };
+const SORT_NAMES = { bubble: '冒泡排序', insertion: '直接插入排序', selection: '简单选择排序', shell: '希尔排序', quick: '快速排序', merge: '二路归并排序', heap: '堆排序' };
+let sortArr = [49, 38, 65, 97, 76, 13, 27, 52];
+let sortMaxIdx = 0;
+const sortStepper = Stepper('sort', 200);
+function renderSort(step, idx) {
+  const maxV = Math.max(...step.arr);
+  const box = $('#sortBars');
+  box.innerHTML = step.arr.map((v, i) => {
+    let cls = 'bar';
+    if (step.hl.includes(i)) cls += ' cmp';
+    if (step.sw.includes(i)) cls += ' swap';
+    if (idx === sortMaxIdx) cls += ' done';
+    const h = Math.max(6, Math.round(v / maxV * 100));
+    return `<div class="${cls}" style="height:${h}%"><span>${v}</span></div>`;
+  }).join('');
+  $('#sortCmp').textContent = step.cmp;
+  $('#sortMove').textContent = step.move;
+  $('#sortLog').textContent = step.note;
+}
+function rebuildSort(keepArray) {
+  if (!keepArray) {
+    const set = new Set();
+    while (set.size < 8) set.add(Math.floor(Math.random() * 90) + 10);
+    sortArr = [...set];
+  }
+  const steps = SORT_ALGOS[$('#sortAlgo').value](sortArr);
+  sortMaxIdx = steps.length - 1;
+  sortStepper.set(steps, renderSort, parseInt($('#sortSpeed').value));
+}
+$('#sortAlgo').onchange = () => rebuildSort(true);
+$('#sortSpeed').onchange = () => rebuildSort(true);
+$('#sortNew').onclick = () => rebuildSort(false);
+
+/* ===== 各排序算法的一趟结果示例 ===== */
+function gInsert(a) { a = a.slice(); const key = a[1]; let j = 0; while (j >= 0 && a[j] > key) { a[j + 1] = a[j]; j--; } a[j + 1] = key; return a; }
+function gBubble(a) { a = a.slice(); for (let j = 0; j < a.length - 1; j++) if (a[j] > a[j + 1]) [a[j], a[j + 1]] = [a[j + 1], a[j]]; return a; }
+function gSelection(a) { a = a.slice(); let m = 0; for (let j = 1; j < a.length; j++) if (a[j] < a[m]) m = j; [a[0], a[m]] = [a[m], a[0]]; return a; }
+function gShell(a, gap) { a = a.slice(); for (let i = gap; i < a.length; i++) { const key = a[i]; let j = i; while (j - gap >= 0 && a[j - gap] > key) { a[j] = a[j - gap]; j -= gap; } a[j] = key; } return a; }
+function gQuick(a) {
+  a = a.slice(); const pivot = a[0]; let i = 0, j = a.length - 1;
+  while (i < j) {
+    while (i < j && a[j] >= pivot) j--;
+    if (i < j) { a[i] = a[j]; i++; }
+    while (i < j && a[i] <= pivot) i++;
+    if (i < j) { a[j] = a[i]; j--; }
+  }
+  a[i] = pivot; return a;
+}
+function gMerge1(a) {
+  a = a.slice(); const out = a.slice();
+  for (let i = 0; i < a.length; i += 2) {
+    const l = a[i], r = a[i + 1];
+    if (r === undefined) out[i] = l;
+    else if (l <= r) { out[i] = l; out[i + 1] = r; } else { out[i] = r; out[i + 1] = l; }
+  }
+  return out;
+}
+function gHeap(a) {
+  a = a.slice(); const n = a.length;
+  function sift(i, end) {
+    while (2 * i + 1 < end) {
+      let c = 2 * i + 1;
+      if (c + 1 < end && a[c] < a[c + 1]) c++;
+      if (a[i] < a[c]) { [a[i], a[c]] = [a[c], a[i]]; i = c; } else break;
+    }
+  }
+  for (let i = Math.floor(n / 2) - 1; i >= 0; i--) sift(i, n);
+  return a;
+}
+function gRadix1(a) {
+  const b = Array.from({ length: 10 }, () => []);
+  a.forEach(x => b[Math.abs(x) % 10].push(x));
+  return b.flat();
+}
+function gCount(a) {
+  const min = Math.min(...a), max = Math.max(...a); const cnt = new Array(max - min + 1).fill(0);
+  a.forEach(x => cnt[x - min]++);
+  const out = []; cnt.forEach((c, i) => { for (let k = 0; k < c; k++) out.push(i + min); });
+  return out;
+}
+function renderSortGallery() {
+  const base = [49, 38, 65, 97, 76, 13, 27, 52];
+  const items = [
+    { name: '直接插入排序 · 一趟', sub: '把 a[1]=38 插入前面的有序区', arr: gInsert(base), note: '38 与 49 比较后放到 49 前面，前两个元素有序。' },
+    { name: '折半插入排序 · 一趟', sub: '用折半查找定位 38 的插入位置', arr: gInsert(base), note: '折半查找只减少比较次数，最终移动结果与直接插入相同。' },
+    { name: '希尔排序 · 第一趟（gap=4）', sub: '按增量 4 分成 4 组做插入排序', arr: gShell(base, 4), note: '组内分别排序：(49,76)、(38,13)、(65,27)、(97,52)。' },
+    { name: '冒泡排序 · 一趟', sub: '从左到右相邻比较，大者下沉', arr: gBubble(base), note: '97 一路交换到最右端，就位。' },
+    { name: '快速排序 · 一次划分', sub: '取 a[0]=49 为枢轴，挖坑填数', arr: gQuick(base), note: '枢轴 49 归位，左边都 ≤49，右边都 ≥49；再递归左右子区间。' },
+    { name: '简单选择排序 · 一趟', sub: '在全部元素中选最小值', arr: gSelection(base), note: '找到最小值 13（下标 5），与 a[0] 交换。' },
+    { name: '堆排序 · 建初堆（大根堆）', sub: '从最后一个非叶结点向前筛选', arr: gHeap(base), note: '建堆后堆顶是最大值 97；随后反复“堆顶与末尾交换并调整”。' },
+    { name: '二路归并排序 · 第一趟', sub: '子序列长度 1，两两归并', arr: gMerge1(base), note: '相邻两个元素归并成 4 个长度为 2 的有序段。' },
+    { name: '基数排序 · 第一趟（按个位）', sub: 'LSD：按个位分配到 10 个桶再依次收集', arr: gRadix1(base), note: '个位相同的保持原有先后次序，所以基数排序稳定。' },
+    { name: '计数排序 · 结果', sub: '统计每个值的出现次数，按值从小到大输出', arr: gCount(base), note: '不比较关键字大小，时间 O(n+k)，空间 O(n+k)，稳定。' }
+  ];
+  $('#sortGallery').innerHTML = items.map(it => `<div class="proto-card" style="background:var(--panel)">
+      <h4>${it.name}</h4>
+      <div class="small">${it.sub}</div>
+      <div class="cells" style="margin:9px 0 6px">${it.arr.map(v => `<div class="cell filled" style="min-width:32px;padding:5px 6px">${v}</div>`).join('')}</div>
+      <div class="small">${it.note}</div>
+    </div>`).join('');
+}
+renderSortGallery();
+rebuildSort(true);
+</script>
+</body>
+</html>

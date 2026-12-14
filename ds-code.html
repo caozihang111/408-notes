@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>算法题代码框架 | 408 Notes</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="ds-code">
+<header id="topbar"></header>
+<div class="container">
+  <div class="page-head">
+    <div class="crumb">数据结构 / 408 算法设计题</div>
+    <h1>算法题代码框架</h1>
+    <p>408 数据结构算法设计题常用 C/C++ 代码骨架：先判断题目给的存储结构，再套对应的遍历 / 双指针 / 递归 / 并查集模板，最后补上边界与复杂度说明。</p>
+  </div>
+  <section class="card chapter-map" aria-label="本章思维导图">
+    <h2>本章思维导图</h2>
+    <p class="cm-sub">点击节点查看该分支的考点提示，点击「进入本节详解」可跳到对应小节。</p>
+    <div id="chapterMap"></div>
+    <div class="mmap-detail" id="chapterMapDetail"></div>
+  </section>
+  <div class="with-toc">
+    <aside class="toc">
+      <b>本页目录</b>
+      <a href="#array">1. 顺序表与数组</a>
+      <a href="#list">2. 链表</a>
+      <a href="#stackqueue">3. 栈与队列</a>
+      <a href="#tree">4. 二叉树</a>
+      <a href="#graph">5. 图</a>
+      <a href="#searchsort">6. 查找与排序</a>
+      <a href="#rules">7. 答题规范</a>
+    </aside>
+    <div class="content">
+      <section id="array">
+        <h2>1. 顺序表与数组</h2>
+        <div class="card">
+          <p>当题目给出顺序存储（数组 / SqList）且要求空间 O(1) 时，优先考虑：<strong>双指针原地移动、区间逆置、归并、二分</strong>。改动表长时记得同步更新 <code>length</code>。</p>
+          <div class="code-grid">
+            <div class="code-card">
+              <div class="code-head"><h3>删除值为 x 的所有元素</h3><span>O(n) 时间 · O(1) 空间</span></div>
+<pre>typedef int ElemType;
+
+typedef struct {
+    ElemType data[MaxSize];
+    int length;
+} SqList;
+
+// 用 k 记录保留下来的元素个数
+bool deleteX(SqList &amp;L, ElemType x) {
+    int k = 0;
+    for (int i = 0; i &lt; L.length; i++)
+        if (L.data[i] != x)
+            L.data[k++] = L.data[i];
+    L.length = k;
+    return true;
+}</pre>
+              <div class="code-note">k 永远不超过 i，直接覆盖不会丢失还没处理的元素。删除后表长变为 k，不能忘记更新 L.length。</div>
+            </div>
+            <div class="code-card">
+              <div class="code-head"><h3>区间逆置 / 循环左移</h3><span>O(n) 时间 · O(1) 空间</span></div>
+<pre>void reverseRange(SqList &amp;L, int lo, int hi) {
+    while (lo &lt; hi) {
+        ElemType t = L.data[lo];
+        L.data[lo] = L.data[hi];
+        L.data[hi] = t;
+        lo++; hi--;
+    }
+}
+
+// 循环左移 p 位：前 p 个、后 n-p 个分别逆置，再整体逆置
+void leftShift(SqList &amp;L, int p) {
+    int n = L.length;
+    if (n == 0) return;
+    p %= n;
+    reverseRange(L, 0, p - 1);
+    reverseRange(L, p, n - 1);
+    reverseRange(L, 0, n - 1);
+}</pre>
+              <div class="code-note">三次逆置是 408 数组题的常见套路；右移同理，只是逆置顺序相应调整。</div>
+            </div>
+            <div class="code-card">
+              <div class="code-head"><h3>有序表去重 / 合并有序表</h3><span>O(n) 或 O(m+n)</span></div>
+<pre>bool uniqueSorted(SqList &amp;L) {
+    if (L.length == 0) return true;
+    int k = 1;
+    for (int i = 1; i &lt; L.length; i++)
+        if (L.data[i] != L.data[k - 1])
+            L.data[k++] = L.data[i];
+    L.length = k;
+    return true;
+}
+
+void mergeSorted(const SqList &amp;A, const SqList &amp;B, SqList &amp;C) {
+    int i = 0, j = 0, k = 0;
+    while (i &lt; A.length &amp;&amp; j &lt; B.length)
+        C.data[k++] = (A.data[i] &lt;= B.data[j]) ? A.data[i++] : B.data[j++];
+    while (i &lt; A.length) C.data[k++] = A.data[i++];
+    while (j &lt; B.length) C.data[k++] = B.data[j++];
+    C.length = k;
+}</pre>
+              <div class="code-note">合并时判断条件用 <code>&lt;=</code> 能保证稳定；A、B 是 const 引用表示不修改输入表。</div>
+            </div>
+            <div class="code-card">
+              <div class="code-head"><h3>两数之和 / 双指针</h3><span>O(n) 时间（有序表）</span></div>
+<pre>// 有序递增表：找两个数之和为 target，返回下标
+bool twoSum(const SqList &amp;L, ElemType target, int &amp;i, int &amp;j) {
+    int lo = 0, hi = L.length - 1;
+    while (lo &lt; hi) {
+        int sum = L.data[lo] + L.data[hi];
+        if (sum == target) { i = lo; j = hi; return true; }
+        if (sum &lt; target) lo++;
+        else hi--;
+    }
+    return false;
+}</pre>
+              <div class="code-note">若表无序，可以先排序（注意会改变原表）或用哈希表空间换时间；408 若要求 O(1) 空间，排序后双指针是常见答案。</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="list">
+        <h2>2. 链表</h2>
+        <div class="card">
+          <p>链表题的通用检查：<strong>是否带头结点</strong>、<strong>是否要求原地</strong>、<strong>删除后有没有释放/断链</strong>、<strong>空表和单结点是否处理</strong>。常用技巧：头插法逆置、尾插法保序、快慢指针、双指针找倒数第 k 个。</p>
+          <div class="viz" style="padding:14px 16px;margin-bottom:14px">
+            <div class="small">图示：带头结点的单链表 L → [头结点] → a₁ → a₂ → … → aₙ → ∧；头插法逆置时把每个结点依次插到头结点之后，下图是逆置后的指针方向。</div>
+            <div class="chain" style="margin-top:10px"><span class="arrow">L</span><span class="arrow">→</span><div class="node"><span class="k">头</span><span class="p">next</span></div><span class="arrow">→</span><div class="node"><span class="k">aₙ</span><span class="p">next</span></div><span class="arrow">→</span><div class="node"><span class="k">…</span><span class="p">next</span></div><span class="arrow">→</span><div class="node"><span class="k">a₁</span><span class="p">∧</span></div></div>
+          </div>
+          <div class="code-grid">
+            <div class="code-card">
+              <div class="code-head"><h3>单链表定义与原地逆置</h3><span>O(n) 时间 · O(1) 空间</span></div>
+<pre>typedef struct LNode {
+    ElemType data;
+    struct LNode *next;
+} LNode, *LinkList;
+
+void reverseList(LinkList &amp;L) {
+    LNode *p = L-&gt;next, *q;
+    L-&gt;next = NULL;            // 先把头结点摘下来
+    while (p != NULL) {
+        q = p-&gt;next;          // 保存后继，防止断链
+        p-&gt;next = L-&gt;next;    // 头插
+        L-&gt;next = p;
+        p = q;
+    }
+}</pre>
+              <div class="code-note">必须先保存 p-&gt;next 再改指针。不带头结点时最后要返回新的头指针，注意函数签名。</div>
+            </div>
+            <div class="code-card">
+              <div class="code-head"><h3>删除区间 (min, max) 内的结点</h3><span>O(n) 时间 · O(1) 空间</span></div>
+<pre>void deleteRange(LinkList &amp;L, ElemType min, ElemType max) {
+    if (min &gt;= max) return;
+    LNode *pre = L, *p = L-&gt;next, *q;
+    while (p != NULL) {
+        if (p-&gt;data &gt; min &amp;&amp; p-&gt;data &lt; max) {
+            pre-&gt;next = p-&gt;next;
+            q = p; p = p-&gt;next;
+            free(q);
+        } else {
+            pre = p; p = p-&gt;next;
+        }
+    }
+}</pre>
+              <div class="code-note">删除后 pre 不动、p 指向新的后继；只有不删除时才同步前移 pre。不带头结点时首结点要单独处理。</div>
+            </div>
+            <div class="code-card">
+              <div class="code-head"><h3>快慢指针：中间结点 / 倒数第 k 个</h3><span>O(n) 时间 · O(1) 空间</span></div>
+<pre>LNode *findMiddle(LinkList L) {
+    LNode *slow = L-&gt;next, *fast = L-&gt;next;
+    while (fast != NULL &amp;&amp; fast-&gt;next != NULL) {
+        slow = slow-&gt;next;
+        fast = fast-&gt;next-&gt;next;
+    }
+    return slow;               // 偶数个结点返回中间偏右
+}
+
+LNode *findKthFromEnd(LinkList L, int k) {
+    LNode *fast = L-&gt;next, *slow = L-&gt;next;
+    for (int i = 0; i &lt; k; i++) {
+        if (fast == NULL) return NULL;
+        fast = fast-&gt;next;
+    }
+    while (fast != NULL) { slow = slow-&gt;next; fast = fast-&gt;next; }
+    return slow;
+}</pre>
+              <div class="code-note">快指针先走 k 步，再与慢指针同步走；快指针走到空时慢指针正好指向倒数第 k 个。</div>
+            </div>
+            <div class="code-card">
+              <div class="code-head"><h3>合并两个有序链表</h3><span>O(m+n) 时间 · O(1) 空间</span></div>
+<pre>LinkList mergeList(LinkList A, LinkList B) {
+    LNode *p = A-&gt;next, *q = B-&gt;next;
+    LNode *r = A;              // 用 A 的头结点做结果表头
+    A-&gt;next = NULL;
+    while (p != NULL &amp;&amp; q != NULL) {
+        if (p-&gt;data &lt;= q-&gt;data) { r-&gt;next = p; r = p; p = p-&gt;next; }
+        else { r-&gt;next = q; r = q; q = q-&gt;next; }
+    }
+    r-&gt;next = (p != NULL) ? p : q;
+    free(B);                   // 释放 B 的头结点
+    return A;
+}</pre>
+              <div class="code-note">尾插法：r 始终指向结果链表尾；某一方走完直接把另一方剩余部分接上即可。若不能释放 B，可改为申请新结点复制数据。</div>
+            </div>
+            <div class="code-card">
+              <div class="code-head"><h3>判断链表是否有环</h3><span>O(n) 时间 · O(1) 空间</span></div>
+<pre>bool hasCycle(LinkList L) {
+    LNode *slow = L-&gt;next, *fast = L-&gt;next;
+    while (fast != NULL &amp;&amp; fast-&gt;next != NULL) {
+        slow = slow-&gt;next;
+        fast = fast-&gt;next-&gt;next;
+        if (slow == fast) return true;
+    }
+    return false;
+}</pre>
+              <div class="code-note">快指针每次走两步、慢指针走一步；有环时必相遇。若要求环的入口，可再用一个指针从头与相遇点同步走。</div>
+            </div>
+            <div class="code-card">
+              <div class="code-head"><h3>双链表插入与删除</h3><span>O(1) 指针操作</span></div>
+<pre>typedef struct DNode {
+    ElemType data;
+    struct DNode *prior, *next;
+} DNode, *DLinkList;
+
+// 在 p 之后插入 s
+void insertAfter(DNode *p, DNode *s) {
+    s-&gt;next = p-&gt;next;
+    if (p-&gt;next != NULL) p-&gt;next-&gt;prior = s;
+    s-&gt;prior = p;
+    p-&gt;next = s;
+}
+
+// 删除结点 p（p 不是头结点）
+void deleteNode(DLinkList &amp;L, DNode *p) {
+    p-&gt;prior-&gt;next = p-&gt;next;
+    if (p-&gt;next != NULL) p-&gt;next-&gt;prior = p-&gt;prior;
+    free(p);
+}</pre>
+              <div class="code-note">注意 p-&gt;next 可能为空，需要判空后再改 p-&gt;next-&gt;prior。</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="stackqueue">
+        <h2>3. 栈与队列</h2>
+        <div class="card">
+          <div class="code-grid">
+            <div class="code-card">
+              <div class="code-head"><h3>循环队列（牺牲一个单元）</h3><span>入队/出队 O(1)</span></div>
+<pre>#define MaxQ 100
+typedef struct {
+    ElemType data[MaxQ];
+    int front, rear;          // front 指向队头，rear 指向队尾的下一个位置
+} SqQueue;
+
+void initQueue(SqQueue &amp;Q) { Q.front = Q.rear = 0; }
+
+bool enQueue(SqQueue &amp;Q, ElemType x) {
+    if ((Q.rear + 1) % MaxQ == Q.front) return false;
+    Q.data[Q.rear] = x;
+    Q.rear = (Q.rear + 1) % MaxQ;
+    return true;
+}
+
+bool deQueue(SqQueue &amp;Q, ElemType &amp;x) {
+    if (Q.front == Q.rear) return false;
+    x = Q.data[Q.front];
+    Q.front = (Q.front + 1) % MaxQ;
+    return true;
+}</pre>
+              <div class="code-note">队空：front==rear；队满：(rear+1)%MaxQ==front；元素个数：(rear-front+MaxQ)%MaxQ。</div>
+            </div>
+            <div class="code-card">
+              <div class="code-head"><h3>括号匹配（顺序栈）</h3><span>O(n) 时间 · O(n) 空间</span></div>
+<pre>bool bracketCheck(char s[], int n) {
+    char st[MaxSize];
+    int top = -1;
+    for (int i = 0; i &lt; n; i++) {
+        if (s[i] == '(' || s[i] == '[' || s[i] == '{')
+            st[++top] = s[i];
+        else if (s[i] == ')' || s[i] == ']' || s[i] == '}') {
+            if (top == -1) return false;
+            char c = st[top--];
+            if ((s[i] == ')' &amp;&amp; c != '(') ||
+                (s[i] == ']' &amp;&amp; c != '[') ||
+                (s[i] == '}' &amp;&amp; c != '{')) return false;
+        }
+    }
+    return top == -1;
+}</pre>
+              <div class="code-note">遇到右括号先判栈空；扫描结束后栈必须为空，否则左括号多了。</div>
+            </div>
+            <div class="code-card">
+              <div class="code-head"><h3>中缀转后缀（运算符栈）</h3><span>O(n) 时间</span></div>
+<pre>int priority(char op) {
+    if (op == '+' || op == '-') return 1;
+    if (op == '*' || op == '/') return 2;
+    return 0;
+}
+
+// 输入为单字符操作数和 + - * / ( )，输出后缀串
+void infixToPostfix(char s[], int n, char out[], int &amp;k) {
+    char op[MaxSize]; int top = -1;
+    k = 0;
+    for (int i = 0; i &lt; n; i++) {
+        char c = s[i];
+        if (c &gt;= 'a' &amp;&amp; c &lt;= 'z') out[k++] = c;
+        else if (c == '(') op[++top] = c;
+        else if (c == ')') {
+            while (top != -1 &amp;&amp; op[top] != '(') out[k++] = op[top--];
+            if (top == -1) return;          // 括号不匹配
+            top--;                          // 弹出 '('
+        } else {
+            while (top != -1 &amp;&amp; priority(op[top]) &gt;= priority(c))
+                out[k++] = op[top--];
+            op[++top] = c;
+        }
+    }
+    while (top != -1) out[k++] = op[top--];
+}</pre>
+              <div class="code-note">操作数直接输出；左括号入栈；右括号弹出到左括号；运算符弹出所有优先级 ≥ 自己的栈顶运算符再入栈。</div>
+            </div>
+            <div class="code-card">
+              <div class="code-head"><h3>链队列（带头结点）</h3><span>入队/出队 O(1)</span></div>
+<pre>typedef struct QNode {
+    ElemType data;
+    struct QNode *next;
+} QNode;
+typedef struct {
+    QNode *front, *rear;       // front 指向头结点
+} LinkQueue;
+
+void initQueue(LinkQueue &amp;Q) {
+    Q.front = Q.rear = (QNode *)malloc(sizeof(QNode));
+    Q.front-&gt;next = NULL;
+}
+
+bool enQueue(LinkQueue &amp;Q, ElemType x) {
+    QNode *p = (QNode *)malloc(sizeof(QNode));
+    p-&gt;data = x; p-&gt;next = NULL;
+    Q.rear-&gt;next = p; Q.rear = p;
+    return true;
+}
+
+bool deQueue(LinkQueue &amp;Q, ElemType &amp;x) {
+    if (Q.front == Q.rear) return false;
+    QNode *p = Q.front-&gt;next;
+    x = p-&gt;data; Q.front-&gt;next = p-&gt;next;
+    if (Q.rear == p) Q.rear = Q.front;
+    free(p);
+    return true;
+}</pre>
+              <div class="code-note">队空时 front==rear；删除最后一个元素后要把 rear 重新指向 front。</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tree">
+        <h2>4. 二叉树</h2>
+        <div class="card">
+          <p>递归题先写<strong>递归出口</strong>，再写“对左右子树做完之后根结点要做什么”。层序用队列；求高度、结点数、度为 1 的结点数都是后序思路。</p>
+          <div class="code-grid">
+            <div class="code-card">
+              <div class="code-head"><h3>二叉树定义与递归遍历骨架</h3><span>O(n) 时间 · O(h) 栈</span></div>
+<pre>typedef struct BiTNode {
+    ElemType data;
+    struct BiTNode *lchild, *rchild;
+} BiTNode, *BiTree;
+
+void preOrder(BiTree T) {
+    if (T != NULL) {
+        visit(T);
+        preOrder(T-&gt;lchild);
+        preOrder(T-&gt;rchild);
+    }
+}
+
+int treeHeight(BiTree T) {
+    if (T == NULL) return 0;
+    int lh = treeHeight(T-&gt;lchild);
+    int rh = treeHeight(T-&gt;rchild);
+    return (lh &gt; rh ? lh : rh) + 1;
+}</pre>
+              <div class="code-note">中序、后序只需调整 visit(T) 的位置；求高度是后序思想。递归空间最坏 O(n)。</div>
+            </div>
+            <div class="code-card">
+              <div class="code-head"><h3>层序遍历（队列）</h3><span>O(n) 时间 · O(n) 队列</span></div>
+<pre>void levelOrder(BiTree T) {
+    if (T == NULL) return;
+    BiTree q[MaxSize];
+    int front = 0, rear = 0;
+    q[rear++] = T;
+    while (front &lt; rear) {
+        BiTree p = q[front++];
+        visit(p);
+        if (p-&gt;lchild != NULL) q[rear++] = p-&gt;lchild;
+        if (p-&gt;rchild != NULL) q[rear++] = p-&gt;rchild;
+    }
+}</pre>
+              <div class="code-note">数组实现队列时假设树高或结点数不超过 MaxSize；408 答题可写出“队列长度足够”的注释。</div>
+            </div>
+            <div class="code-card">
+              <div class="code-head"><h3>非递归中序遍历（栈）</h3><span>O(n) 时间 · O(h) 空间</span></div>
+<pre>void inOrder2(BiTree T) {
+    BiTree st[MaxSize];
+    int top = -1;
+    BiTree p = T;
+    while (p != NULL || top != -1) {
+        while (p != NULL) {       // 一路向左，全部入栈
+            st[++top] = p;
+            p = p-&gt;lchild;
+        }
+        p = st[top--];            // 弹出并访问
+        visit(p);
+        p = p-&gt;rchild;            // 转向右子树
+    }
+}</pre>
+              <div class="code-note">先序非递归入栈时先压右孩子再压左孩子；后序非递归需要额外记录最近访问结点或使用双栈。</div>
+            </div>
+            <div class="code-card">
+              <div class="code-head"><h3>BST 查找与 AVL 旋转</h3><span>BST 查找 O(h) · 旋转 O(1)</span></div>
+<pre>BiTree BSTSearch(BiTree T, ElemType key) {
+    while (T != NULL &amp;&amp; T-&gt;data != key)
+        T = (key &lt; T-&gt;data) ? T-&gt;lchild : T-&gt;rchild;
+    return T;
+}
+
+int height(BiTree T) { return T ? T-&gt;height : 0; }
+void update(BiTree T) { T-&gt;height = (height(T-&gt;lchild) &gt; height(T-&gt;rchild) ? height(T-&gt;lchild) : height(T-&gt;rchild)) + 1; }
+
+// 平衡因子 = 左高 - 右高；LL 型对 y 右旋
+BiTree rotateRight(BiTree y) {
+    BiTree x = y-&gt;lchild;
+    y-&gt;lchild = x-&gt;rchild;
+    x-&gt;rchild = y;
+    update(y); update(x);
+    return x;
+}</pre>
+              <div class="code-note">AVL 需要结点含 height 字段；RR 型左旋对称；LR、RL 型做两次旋转。插入后沿路径回溯更新高度并旋转，删除类似。</div>
+            </div>
+            <div class="code-card">
+              <div class="code-head"><h3>最近公共祖先（后序递归）</h3><span>O(n) 时间 · O(h) 空间</span></div>
+<pre>BiTree LCA(BiTree T, ElemType x, ElemType y) {
+    if (T == NULL) return NULL;
+    if (T-&gt;data == x || T-&gt;data == y) return T;
+    BiTree L = LCA(T-&gt;lchild, x, y);
+    BiTree R = LCA(T-&gt;rchild, x, y);
+    if (L != NULL &amp;&amp; R != NULL) return T;   // 左右各找到一个
+    return (L != NULL) ? L : R;
+}</pre>
+              <div class="code-note">这是普通二叉树（不一定是 BST）的写法；若是 BST，可利用大小关系一路向下找。</div>
+            </div>
+            <div class="code-card">
+              <div class="code-head"><h3>并查集（路径压缩 + 按大小合并）</h3><span>近似 O(α(n))</span></div>
+<pre>int parent[MaxV], sz[MaxV];
+
+void initUF(int n) {
+    for (int i = 0; i &lt; n; i++) { parent[i] = i; sz[i] = 1; }
+}
+
+int findRoot(int x) {
+    while (parent[x] != x) {
+        parent[x] = parent[parent[x]];   // 路径压缩（隔代压缩）
+        x = parent[x];
+    }
+    return x;
+}
+
+void unite(int a, int b) {
+    int ra = findRoot(a), rb = findRoot(b);
+    if (ra == rb) return;
+    if (sz[ra] &lt; sz[rb]) { int t = ra; ra = rb; rb = t; }
+    parent[rb] = ra;
+    sz[ra] += sz[rb];
+}</pre>
+              <div class="code-note">并查集常用于 Kruskal 判环、等价类、连通分量；本页树页和计网页有对应交互演示。</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="graph">
+        <h2>5. 图</h2>
+        <div class="card">
+          <p>408 图代码题先看题目给的存储结构：邻接矩阵适合写 Floyd / Prim（O(n²)），邻接表适合写 BFS / DFS / 拓扑排序（O(n+e)）。写完初始化别忘了 <code>visited</code> / <code>dist</code> / <code>indegree</code>。</p>
+          <div class="code-grid">
+            <div class="code-card">
+              <div class="code-head"><h3>邻接表定义 + BFS / DFS</h3><span>O(n+e) 时间</span></div>
+<pre>#define MaxV 100
+typedef struct ArcNode {
+    int adjvex;
+    struct ArcNode *next;
+} ArcNode;
+typedef struct VNode {
+    ElemType data;
+    ArcNode *first;
+} VNode, AdjList[MaxV];
+typedef struct {
+    AdjList vertices;
+    int vexnum, arcnum;
+} ALGraph;
+
+void BFS(ALGraph G, int v, bool visited[]) {
+    int q[MaxV], front = 0, rear = 0;
+    visited[v] = true; q[rear++] = v;
+    while (front &lt; rear) {
+        int u = q[front++]; visit(G, u);
+        for (ArcNode *p = G.vertices[u].first; p; p = p-&gt;next)
+            if (!visited[p-&gt;adjvex]) {
+                visited[p-&gt;adjvex] = true;
+                q[rear++] = p-&gt;adjvex;
+            }
+    }
+}
+
+void DFS(ALGraph G, int v, bool visited[]) {
+    visited[v] = true; visit(G, v);
+    for (ArcNode *p = G.vertices[v].first; p; p = p-&gt;next)
+        if (!visited[p-&gt;adjvex]) DFS(G, p-&gt;adjvex, visited);
+}</pre>
+              <div class="code-note">BFS 用队列、DFS 用递归栈；入队/递归前就标记 visited，避免重复入队。</div>
+            </div>
+            <div class="code-card">
+              <div class="code-head"><h3>拓扑排序（Kahn 队列法）</h3><span>O(n+e) 时间</span></div>
+<pre>bool topoSort(ALGraph G, int order[]) {
+    int indeg[MaxV] = {0};
+    for (int u = 0; u &lt; G.vexnum; u++)
+        for (ArcNode *p = G.vertices[u].first; p; p = p-&gt;next)
+            indeg[p-&gt;adjvex]++;
+
+    int q[MaxV], front = 0, rear = 0;
+    for (int i = 0; i &lt; G.vexnum; i++)
+        if (indeg[i] == 0) q[rear++] = i;
+
+    int k = 0;
+    while (front &lt; rear) {
+        int u = q[front++];
+        order[k++] = u;
+        for (ArcNode *p = G.vertices[u].first; p; p = p-&gt;next)
+            if (--indeg[p-&gt;adjvex] == 0)
+                q[rear++] = p-&gt;adjvex;
+    }
+    return k == G.vexnum;   // false 表示有环
+}</pre>
+              <div class="code-note">复杂度 O(n+e)；若用邻接矩阵则是 O(n²)。</div>
+            </div>
+            <div class="code-card">
+              <div class="code-head"><h3>Dijkstra（邻接矩阵，单源）</h3><span>O(n²) 时间</span></div>
+<pre>void Dijkstra(MGraph G, int v0, int dist[], int path[]) {
+    bool S[MaxV] = {false};
+    for (int i = 0; i &lt; G.vexnum; i++) {
+        dist[i] = G.edges[v0][i];
+        path[i] = (dist[i] &lt; INF) ? v0 : -1;
+    }
+    S[v0] = true; dist[v0] = 0;
+
+    for (int k = 1; k &lt; G.vexnum; k++) {
+        int u = -1, min = INF;
+        for (int j = 0; j &lt; G.vexnum; j++)
+            if (!S[j] &amp;&amp; dist[j] &lt; min) { min = dist[j]; u = j; }
+        if (u == -1) break;          // 剩余顶点不可达
+        S[u] = true;
+        for (int j = 0; j &lt; G.vexnum; j++)
+            if (!S[j] &amp;&amp; dist[u] + G.edges[u][j] &lt; dist[j]) {
+                dist[j] = dist[u] + G.edges[u][j];
+                path[j] = u;
+            }
+    }
+}</pre>
+              <div class="code-note">不能有负权边；path[j] 记录 j 的前驱，可回溯出最短路径。若只需输出距离，可省略 path。</div>
+            </div>
+            <div class="code-card">
+              <div class="code-head"><h3>Floyd（多源最短路）</h3><span>O(n³) 时间 · O(n²) 空间</span></div>
+<pre>void Floyd(int n, int dist[][MaxV]) {
+    for (int k = 0; k &lt; n; k++)
+        for (int i = 0; i &lt; n; i++)
+            for (int j = 0; j &lt; n; j++)
+                if (dist[i][k] + dist[k][j] &lt; dist[i][j])
+                    dist[i][j] = dist[i][k] + dist[k][j];
+}</pre>
+              <div class="code-note">k 必须在最外层；dist 初始化为邻接矩阵（无直连边为 INF，对角线 0）。不允许有负权回路。</div>
+            </div>
+            <div class="code-card">
+              <div class="code-head"><h3>Kruskal（排序 + 并查集）</h3><span>O(e log e) 时间</span></div>
+<pre>typedef struct { int u, v, w; } Edge;
+
+int cmp(const void *a, const void *b) {
+    return ((Edge *)a)-&gt;w - ((Edge *)b)-&gt;w;
+}
+
+// edges[0..e-1] 为无向图全部边，返回生成树总权值（不连通返回 -1）
+int Kruskal(int n, Edge edges[], int e) {
+    initUF(n);
+    qsort(edges, e, sizeof(Edge), cmp);
+    int total = 0, cnt = 0;
+    for (int i = 0; i &lt; e; i++) {
+        int ru = findRoot(edges[i].u), rv = findRoot(edges[i].v);
+        if (ru == rv) continue;               // 会成环，舍弃
+        unite(edges[i].u, edges[i].v);
+        total += edges[i].w;
+        if (++cnt == n - 1) break;
+    }
+    return (cnt == n - 1) ? total : -1;
+}</pre>
+              <div class="code-note">Prim 框架：维护 lowcost[] 和 parent[]，每轮从未加入顶点中选 lowcost 最小者加入并更新邻边，邻接矩阵实现 O(n²)。</div>
+            </div>
+            <div class="code-card">
+              <div class="code-head"><h3>关键路径（AOE 网思路）</h3><span>O(n+e)</span></div>
+<pre>// 先按拓扑序正推 ve(事件最早发生时间)：
+//   ve[v] = max(ve[v], ve[u] + w(u,v))
+// 再按逆拓扑序反推 vl(事件最迟发生时间)：
+//   vl[u] = min(vl[u], vl[v] - w(u,v))
+// 对每条活动边 u-&gt;v（权 w）：
+//   最早开始 e = ve[u]
+//   最迟开始 l = vl[v] - w
+//   时间余量 d = l - e
+// d == 0 的活动为关键活动，关键活动构成关键路径
+// 源点 ve[0]=0，汇点 vl[last]=ve[last]</pre>
+              <div class="code-note">考试多为手算，代码题若考关键路径，按“拓扑正推 ve → 逆拓扑推 vl → 算 e、l、d”写即可。</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="searchsort">
+        <h2>6. 查找与排序</h2>
+        <div class="card">
+          <div class="code-grid">
+            <div class="code-card">
+              <div class="code-head"><h3>折半查找</h3><span>O(log n) 时间</span></div>
+<pre>int binarySearch(SqList &amp;L, ElemType key) {
+    int lo = 0, hi = L.length - 1;
+    while (lo &lt;= hi) {
+        int mid = (lo + hi) / 2;
+        if (L.data[mid] == key) return mid;
+        if (L.data[mid] &lt; key) lo = mid + 1;
+        else hi = mid - 1;
+    }
+    return -1;
+}</pre>
+              <div class="code-note">要求有序顺序表；循环条件必须是 lo&lt;=hi；mid 用 (lo+hi)/2 或 lo+(hi-lo)/2 防止溢出。</div>
+            </div>
+            <div class="code-card">
+              <div class="code-head"><h3>快速排序（挖坑填数）</h3><span>平均 O(n log n) · 空间 O(log n)</span></div>
+<pre>int partition(ElemType a[], int lo, int hi) {
+    ElemType pivot = a[lo];       // 取第一个元素为枢轴
+    while (lo &lt; hi) {
+        while (lo &lt; hi &amp;&amp; a[hi] &gt;= pivot) hi--;
+        a[lo] = a[hi];
+        while (lo &lt; hi &amp;&amp; a[lo] &lt;= pivot) lo++;
+        a[hi] = a[lo];
+    }
+    a[lo] = pivot;
+    return lo;
+}
+
+void quickSort(ElemType a[], int lo, int hi) {
+    if (lo &lt; hi) {
+        int p = partition(a, lo, hi);
+        quickSort(a, lo, p - 1);
+        quickSort(a, p + 1, hi);
+    }
+}</pre>
+              <div class="code-note">递归栈平均 O(log n)、最坏 O(n)；固定取端点作枢轴时，基本有序会退化为 O(n²)。</div>
+            </div>
+            <div class="code-card">
+              <div class="code-head"><h3>二路归并排序</h3><span>O(n log n) · 空间 O(n)</span></div>
+<pre>void merge(ElemType a[], int lo, int mid, int hi, ElemType tmp[]) {
+    int i = lo, j = mid + 1, k = lo;
+    while (i &lt;= mid &amp;&amp; j &lt;= hi)
+        tmp[k++] = (a[i] &lt;= a[j]) ? a[i++] : a[j++];
+    while (i &lt;= mid) tmp[k++] = a[i++];
+    while (j &lt;= hi) tmp[k++] = a[j++];
+    for (k = lo; k &lt;= hi; k++) a[k] = tmp[k];
+}
+
+void mergeSort(ElemType a[], int lo, int hi, ElemType tmp[]) {
+    if (lo &lt; hi) {
+        int mid = (lo + hi) / 2;
+        mergeSort(a, lo, mid, tmp);
+        mergeSort(a, mid + 1, hi, tmp);
+        merge(a, lo, mid, hi, tmp);
+    }
+}</pre>
+              <div class="code-note">tmp 数组大小至少为 n；判断用 &lt;= 保证稳定。</div>
+            </div>
+            <div class="code-card">
+              <div class="code-head"><h3>堆调整（大根堆）</h3><span>每次调整 O(log n)</span></div>
+<pre>// a[0..n-1]，把以 k 为根的子树调整为大根堆
+void siftDown(ElemType a[], int k, int n) {
+    while (2 * k + 1 &lt; n) {
+        int c = 2 * k + 1;               // 左孩子
+        if (c + 1 &lt; n &amp;&amp; a[c] &lt; a[c + 1]) c++;
+        if (a[k] &gt;= a[c]) break;
+        ElemType t = a[k]; a[k] = a[c]; a[c] = t;
+        k = c;
+    }
+}
+
+void buildHeap(ElemType a[], int n) {
+    for (int i = n / 2 - 1; i &gt;= 0; i--)
+        siftDown(a, i, n);
+}</pre>
+              <div class="code-note">升序排序用大根堆：建初堆 O(n)，再重复“堆顶与末尾交换 → 对剩余部分调整”，总 O(n log n)。</div>
+            </div>
+            <div class="code-card">
+              <div class="code-head"><h3>线性探测插入 / 查找</h3><span>ASL 取决于装填因子</span></div>
+<pre>#define EMPTY -1
+#define DELETED -2
+
+bool hashInsert(ElemType H[], int m, ElemType key) {
+    int h0 = key % m, pos = h0;
+    while (H[pos] != EMPTY &amp;&amp; H[pos] != DELETED) {
+        if (H[pos] == key) return false;     // 已存在
+        pos = (pos + 1) % m;
+        if (pos == h0) return false;         // 表满
+    }
+    H[pos] = key;
+    return true;
+}
+
+int hashSearch(ElemType H[], int m, ElemType key) {
+    int h0 = key % m, pos = h0;
+    while (H[pos] != EMPTY) {
+        if (H[pos] == key) return pos;
+        pos = (pos + 1) % m;
+        if (pos == h0) break;
+    }
+    return -1;
+}</pre>
+              <div class="code-note">删除时不能直接置 EMPTY，要置 DELETED，否则会截断探测链；查找时遇到 DELETED 要继续向后探测，只有 EMPTY 才表示查找失败。</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="rules">
+        <h2>7. 答题规范与常见失分点</h2>
+        <div class="card">
+          <div class="path-grid">
+            <div class="path-card"><div class="step">01</div><h4>先写思路</h4><p>用两三句话写清算法思想，再写“时间复杂度 O(…)，空间复杂度 O(…)”的结论，阅卷老师先看思路。</p></div>
+            <div class="path-card"><div class="step">02</div><h4>再写结构</h4><p>题目没给结构定义时，先写出用到的结构体（如 LNode、BiTNode）和必要变量，注意 typedef 写法。</p></div>
+            <div class="path-card"><div class="step">03</div><h4>补边界</h4><p>空表/空树、单结点、下标越界、指针为空、表满、找不到、返回值类型，逐个检查。</p></div>
+          </div>
+          <div class="table-wrap" style="margin-top:16px"><table>
+            <thead><tr><th>常见失分点</th><th>正确做法 / 检查方式</th></tr></thead>
+            <tbody>
+              <tr><td>删除结点后没有断链或没有 free</td><td>先保存后继指针，再修改前驱 next；按题意决定是否释放内存</td></tr>
+              <tr><td>不带头结点时忘记处理首结点</td><td>题目结构含头结点时按头结点处理；不含时对第一个结点单独判断</td></tr>
+              <tr><td>链表原地修改时中途断链</td><td>改指针前先保存 p-&gt;next / p-&gt;prior；头插、尾插都要维护尾指针</td></tr>
+              <tr><td>循环队列判空判满写反</td><td>明确 front / rear 指向；牺牲一个单元时满：(rear+1)%m==front，空：front==rear</td></tr>
+              <tr><td>求高度 / 结点数的递归漏掉空树</td><td>递归出口 <code>if (T == NULL) return 0;</code> 或 <code>return NULL;</code></td></tr>
+              <tr><td>BFS / DFS 忘记 visited 或标记太晚</td><td>入队/递归前就标记 visited，避免同一顶点多次入队</td></tr>
+              <tr><td>Floyd 循环顺序写错</td><td>k（中间点）在最外层，i 次之，j 最内层</td></tr>
+              <tr><td>复杂度只写时间不写空间</td><td>题目常要求“时间、空间复杂度”，递归算法空间要算递归栈深度</td></tr>
+              <tr><td>使用了递归但没有说明栈空间</td><td>递归深度 O(h)/O(n)，在空间复杂度中注明</td></tr>
+              <tr><td>改变输入数据后忘记同步 length</td><td>顺序表删除 / 插入后更新 L.length；数组算法返回值与长度一起考虑</td></tr>
+            </tbody>
+          </table></div>
+          <div class="note">写代码时如果题目没有要求函数名，可以自己取清晰的名字（如 <code>deleteX</code>、<code>reverseList</code>）；引用参数用 C++ 的 <code>&amp;</code>，408 答题纸一般接受；如果写纯 C，可改为返回头指针或二级指针。</div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<footer id="sitefoot"></footer>
+<script src="assets/common.js"></script>
+<script>
+const { $ } = Site;
+Site.chapterMap($('#chapterMap'), {
+  t: '算法题代码框架',
+  d: '408 数据结构算法题解题框架：按存储结构选模板，写完补边界与复杂度。',
+  c: [
+    { t: '线性结构', href: 'ds-code.html#array', d: '顺序表与数组、单链表、双链表、栈与队列。', c: [
+      { t: '数组与双指针', d: '原地删除、区间逆置、循环左移、合并有序表、双指针求和。', href: 'ds-code.html#array' },
+      { t: '链表指针操作', d: '头插逆置、删除区间、快慢指针、合并有序链表、判环、双链表增删。', href: 'ds-code.html#list' },
+      { t: '栈与队列', d: '循环队列判空判满、括号匹配、中缀转后缀、链队列。', href: 'ds-code.html#stackqueue' }
+    ] },
+    { t: '树与图', href: 'ds-code.html#tree', d: '二叉树递归 / 层序 / 非递归、BST 与 AVL、并查集、图的遍历与最短路、拓扑排序。', c: [
+      { t: '二叉树', d: '先中后序递归骨架、求高度、层序队列、非递归中序、BST 查找、AVL 旋转、LCA。', href: 'ds-code.html#tree' },
+      { t: '图算法', d: '邻接表 BFS/DFS、拓扑排序、Dijkstra、Floyd、Kruskal、关键路径思路。', href: 'ds-code.html#graph' }
+    ] },
+    { t: '查找与排序', href: 'ds-code.html#searchsort', d: '折半查找、快排划分、归并、堆调整、线性探测哈希。', c: [
+      { t: '二分与哈希', d: '折半查找模板、线性探测插入/查找（删除用 DELETED 标记）。', href: 'ds-code.html#searchsort' },
+      { t: '快排 / 归并 / 堆', d: '挖坑填数划分、merge 与 mergeSort、siftDown 与 buildHeap。', href: 'ds-code.html#searchsort' }
+    ] },
+    { t: '答题规范', href: 'ds-code.html#rules', d: '思路 → 结构 → 边界 → 代码 → 复杂度；常见失分点清单。', c: [
+      { t: '复杂度与返回值', d: '时间 O(…)、空间 O(…)（递归栈计入），函数签名和返回值要与题目一致。', href: 'ds-code.html#rules' },
+      { t: '边界检查', d: '空表/空树、单结点、空指针、表满、找不到；删除后断链与 free。', href: 'ds-code.html#rules' }
+    ] }
+  ]
+}, $('#chapterMapDetail'));
+</script>
+</body>
+</html>

@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>网络层 | 408 Notes</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="cn-network">
+<header id="topbar"></header>
+<div class="container">
+  <div class="page-head">
+    <div class="crumb">计算机网络 / 第 4 章 网络层</div>
+    <h1>网络层：IP、子网、路由与配套协议</h1>
+    <p>IPv4 首部与分片、子网划分与 CIDR、最长前缀匹配、ARP / ICMP / DHCP、RIP / OSPF / BGP、NAT、组播、IPv6 与移动 IP。</p>
+  </div>
+  <section class="card chapter-map" aria-label="本章思维导图">
+    <h2>本章思维导图</h2>
+    <p class="cm-sub">点击节点查看该分支的考点提示，点击「进入本节详解」可跳到对应小节。</p>
+    <div id="chapterMap"></div>
+    <div class="mmap-detail" id="chapterMapDetail"></div>
+  </section>
+  <div class="with-toc">
+    <aside class="toc">
+      <b>本页目录</b>
+      <a href="#overview">1. 网络层概述</a>
+      <a href="#ipv4">2. IPv4 数据报与分片</a>
+      <a href="#address">3. IP 地址、子网与 CIDR</a>
+      <a href="#arp">4. ARP、ICMP、DHCP</a>
+      <a href="#routing">5. 路由协议 RIP/OSPF/BGP</a>
+      <a href="#advanced">6. 组播、IPv6、NAT、移动 IP</a>
+      <a href="#exam">7. 真题风格与自测</a>
+    </aside>
+    <div class="content">
+      <!-- ========== 1 ========== -->
+      <section id="overview">
+        <h2>1. 网络层概述</h2>
+        <div class="card">
+          <p>网络层把分组从源主机经多个网络送到目的主机（<strong>主机到主机</strong>，不负责进程）。主要功能：<strong>路由选择</strong>（根据路由协议构造路由表，控制层面）与<strong>分组转发</strong>（路由器查转发表，把分组从输入端口送到输出端口，数据层面）、拥塞控制、异构网络互联（IP over everything）。</p>
+          <div class="grid2">
+            <div class="proto-card"><h4>数据报服务（IP 采用）</h4>
+              <ul class="small">
+                <li>无连接：每个分组独立选路，不事先建立连接。</li>
+                <li>尽最大努力交付：不保证可靠、不保证按序、不保证不重复；可靠性由上层（传输层 TCP）负责。</li>
+                <li>每个分组带完整目的地址，路由灵活、网络健壮，某条路故障可绕行。</li>
+              </ul>
+            </div>
+            <div class="proto-card"><h4>虚电路服务（对比）</h4>
+              <ul class="small">
+                <li>面向连接：通信前建立虚电路，分组按虚电路号转发，通信结束释放。</li>
+                <li>分组按序到达（但网络仍可能因故障丢失）；资源预留、时延稳定。</li>
+                <li>电路交换 vs 虚电路：电路交换独占物理通路；虚电路是分组交换的逻辑连接，统计复用，一条链路可有多条虚电路。</li>
+              </ul>
+            </div>
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>协议</th><th>层次归属</th><th>功能</th><th>封装</th></tr></thead>
+            <tbody>
+              <tr><td>IP</td><td>网络层</td><td>无连接、不可靠的分组传输；地址、分片、TTL、协议字段</td><td>IP 首部 + 数据</td></tr>
+              <tr><td>ICMP</td><td>网络层</td><td>差错报告与网络询问（ping、traceroute）</td><td>ICMP 报文封装在 IP 数据报中（协议号 1）</td></tr>
+              <tr><td>ARP</td><td>网络层（辅助）</td><td>由 IP 地址求同一局域网内的 MAC 地址</td><td>ARP 请求/应答直接封装在以太网帧中（类型 0x0806）</td></tr>
+              <tr><td>IGMP</td><td>网络层（辅助）</td><td>主机通知本地组播路由器加入/退出组播组</td><td>封装在 IP 中（协议号 2）</td></tr>
+              <tr><td>RIP / OSPF / BGP</td><td>路由协议（网络层控制）</td><td>生成路由表</td><td>RIP 用 UDP 520；OSPF 直接用 IP（协议号 89）；BGP 用 TCP 179</td></tr>
+            </tbody>
+          </table></div>
+          <div class="note">路由器与交换机的区别：交换机按 MAC 地址在局域网内转发帧，不修改 IP；路由器工作在网络层，去掉链路层帧头帧尾后按目的 IP 查转发表，重新封装帧。每经过一个路由器，TTL 减 1、首部校验和重算、MAC 地址改变，但源 IP 与目的 IP 一般不变（NAT 除外）。</div>
+        </div>
+      </section>
+
+      <!-- ========== 2 IPv4 ========== -->
+      <section id="ipv4">
+        <h2>2. IPv4 数据报格式与分片</h2>
+        <div class="card">
+          <div class="table-wrap"><table>
+            <thead><tr><th>字段</th><th>位数</th><th>作用 / 考点</th></tr></thead>
+            <tbody>
+              <tr><td>版本</td><td>4</td><td>IPv4 = 4；首部第一个半字节</td></tr>
+              <tr><td>首部长度 IHL</td><td>4</td><td>单位 4 B；最小值为 5（20 B），最大 15（60 B）。首部长度不是 5 的倍数说明有可选字段</td></tr>
+              <tr><td>区分服务 / 服务类型</td><td>8</td><td>以前是服务类型，现在区分服务（DSCP/ECN）；一般不考细节</td></tr>
+              <tr><td>总长度</td><td>16</td><td>首部 + 数据总字节数，单位 1 B，最大 65535 B；分片后每个分片都有自己的首部和总长度</td></tr>
+              <tr><td>标识</td><td>16</td><td>同一数据报的所有分片标识相同；用于接收端重组</td></tr>
+              <tr><td>标志</td><td>3</td><td>保留位（0）、DF（1=禁止分片）、MF（1=后面还有分片，0=最后一片）</td></tr>
+              <tr><td>片偏移</td><td>13</td><td>单位 8 B；表示该分片数据部分在原数据报中的位置；除最后一片外每个分片数据长度必须是 8 的倍数</td></tr>
+              <tr><td>生存时间 TTL</td><td>8</td><td>每经过一个路由器减 1；减到 0 丢弃并回 ICMP 时间超过；防止分组在网络中无限循环</td></tr>
+              <tr><td>协议</td><td>8</td><td>指明数据部分交给哪个上层协议：ICMP=1、IGMP=2、TCP=6、UDP=17、OSPF=89 等</td></tr>
+              <tr><td>首部校验和</td><td>16</td><td>只检验首部（不检验数据）；每经过一个路由器因为 TTL 改变都要重新计算</td></tr>
+              <tr><td>源 IP / 目的 IP</td><td>32 / 32</td><td>发送方/接收方逻辑地址</td></tr>
+              <tr><td>可选字段 + 填充</td><td>0~40 B</td><td>可选；尽量少用，使首部长度为 4 B 的整数倍</td></tr>
+            </tbody>
+          </table></div>
+          <div class="note blue"><b>分片计算核心</b>：单片能携带的最大数据长度 = <code>⌊(MTU − 首部长度)/8⌋ × 8</code>。分片时每片的<strong>标识</strong>相同；<strong>MF</strong> 仅最后一片为 0；<strong>片偏移</strong> = 该片数据在原数据中的起始字节数 ÷ 8。接收端根据片偏移和 MF 重组；路由器对已分片的数据报一般不再重组，重组在目的主机进行。</div>
+
+          <div class="lab">
+            <div class="lab-head">交互：IPv4 分片计算器 <span class="tag">自动给出 MF / 片偏移 / 总长度</span></div>
+            <div class="controls">
+              <label>数据部分 <input type="number" id="frData" value="4000" style="width:90px"> B</label>
+              <label>MTU <input type="number" id="frMtu" value="1500" style="width:90px"> B</label>
+              <label>IP 首部 <input type="number" id="frHdr" value="20" style="width:70px"> B</label>
+              <button class="btn primary" id="frBtn">计算分片</button>
+            </div>
+            <div class="readout" id="frOut"></div>
+            <div class="table-wrap" id="frTable"></div>
+            <div class="log" id="frLog"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 3 地址 ========== -->
+      <section id="address">
+        <h2>3. IP 地址、子网划分与 CIDR</h2>
+        <div class="card">
+          <h3>3.1 分类地址与特殊地址</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>类别</th><th>第一字节范围</th><th>默认前缀</th><th>网络号 / 主机号位数</th><th>用途</th></tr></thead>
+            <tbody>
+              <tr><td>A 类</td><td>1 ~ 126</td><td>/8</td><td>7 位网络 + 24 位主机</td><td>大型网络（约 1677 万主机/网）</td></tr>
+              <tr><td>B 类</td><td>128 ~ 191</td><td>/16</td><td>14 位网络 + 16 位主机</td><td>中型网络（约 6.5 万主机/网）</td></tr>
+              <tr><td>C 类</td><td>192 ~ 223</td><td>/24</td><td>21 位网络 + 8 位主机</td><td>小型网络（254 台主机/网）</td></tr>
+              <tr><td>D 类</td><td>224 ~ 239</td><td>—</td><td>多播（组播）地址</td><td>224.0.0.0/4，供 IGMP 与组播路由使用</td></tr>
+              <tr><td>E 类</td><td>240 ~ 255</td><td>—</td><td>保留</td><td>暂未分配；255.255.255.255 为受限广播地址</td></tr>
+            </tbody>
+          </table></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>特殊地址</th><th>含义</th></tr></thead>
+            <tbody>
+              <tr><td>0.0.0.0</td><td>本网络本主机；只能作为源地址，用于主机尚未获得 IP（如 DHCP 请求）</td></tr>
+              <tr><td>127.0.0.0/8（如 127.0.0.1）</td><td>环回地址（loopback），表示本机，用于本地测试</td></tr>
+              <tr><td>255.255.255.255</td><td>受限广播地址（本网络所有主机）；不能跨路由器</td></tr>
+              <tr><td>网络号 + 主机位全 0</td><td>本网络地址（例如 192.168.1.0），不能分配给主机</td></tr>
+              <tr><td>网络号 + 主机位全 1</td><td>本网络的直接广播地址，不能分配给主机</td></tr>
+              <tr><td>10.0.0.0/8、172.16.0.0/12、192.168.0.0/16</td><td>私有地址（内网），可重复使用，不能直接路由到公网，需 NAT 转换</td></tr>
+              <tr><td>169.254.0.0/16</td><td>链路本地地址（DHCP 失败时自动配置）</td></tr>
+            </tbody>
+          </table></div>
+
+          <h3>3.2 子网掩码、CIDR 与最长前缀匹配</h3>
+          <ul>
+            <li><strong>子网掩码</strong>：32 位，网络号/子网号对应位为 1，主机位为 0；IP 地址与掩码按位与得到网络地址。子网划分把主机号借出若干位作为子网号。</li>
+            <li><strong>CIDR</strong>（无分类编址）：用 <code>a.b.c.d/x</code> 表示，x 是网络前缀长度；取消 A/B/C 类限制，支持路由聚合（把多个连续网络合并成更大的前缀），例如 202.1.0.0/24 + 202.1.1.0/24 → 202.1.0.0/23；再与 202.1.2.0/23 聚合 → 202.1.0.0/22。</li>
+            <li><strong>最长前缀匹配</strong>：转发表中可能有多个前缀都能匹配目的 IP，路由器选择<strong>前缀最长</strong>的那条（最具体）。默认路由 0.0.0.0/0 能匹配所有地址，但前缀最短，只在其他都不匹配时使用。</li>
+          </ul>
+          <div class="lab">
+            <div class="lab-head">交互：子网划分计算器 <span class="tag">IP / 前缀 → 网络地址、广播、范围、主机数</span></div>
+            <div class="controls">
+              <label>IP 地址 <input type="text" id="subIp" value="192.168.10.37" style="width:150px"></label>
+              <label>前缀长度 / <input type="number" id="subPrefix" value="26" min="0" max="32" style="width:70px"> 或掩码 <input type="text" id="subMask" value="255.255.255.192" style="width:140px"></label>
+              <button class="btn primary" id="subBtn">计算</button>
+            </div>
+            <div class="readout" id="subOut"></div>
+            <div class="log" id="subLog"></div>
+          </div>
+          <div class="note">子网划分例题：把 192.168.1.0/24 划分成 4 个等长子网，需要借 2 位主机位 → 前缀变 /26（掩码 255.255.255.192），每个子网 64 个地址、62 台可用主机。四个子网：192.168.1.0/26、192.168.1.64/26、192.168.1.128/26、192.168.1.192/26。<br>VLSM 例：200.1.1.0/24 按主机数 100、50、25、2 划分：/25（126 台，200.1.1.0/25）、/26（62 台，200.1.1.128/26）、/27（30 台，200.1.1.192/27）、/30（2 台，200.1.1.224/30）。先满足大子网，再从小到大分配。</div>
+
+          <div class="lab">
+            <div class="lab-head">交互：最长前缀匹配查询 <span class="tag">转发表规则演示</span></div>
+            <p class="small">示例转发表：192.168.0.0/16 → 端口1；192.168.1.0/24 → 端口2；192.168.1.128/25 → 端口3；0.0.0.0/0 → 默认路由（端口4）。</p>
+            <div class="controls">
+              <label>目的 IP <input type="text" id="lpmIp" value="192.168.1.130" style="width:150px"></label>
+              <button class="btn primary" id="lpmBtn">查表</button>
+            </div>
+            <div class="table-wrap" id="lpmTable"></div>
+            <div class="log" id="lpmLog"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 4 ARP ICMP DHCP ========== -->
+      <section id="arp">
+        <h2>4. ARP、ICMP、DHCP</h2>
+        <div class="card">
+          <h3>4.1 ARP 地址解析协议</h3>
+          <p>ARP 解决“<strong>同一局域网内</strong>已知 IP，求对应 MAC”的问题。主机发送数据前查 ARP 缓存：若没有目的 MAC，就广播一个 ARP 请求（目的 MAC 为 FF:FF:FF:FF:FF:FF，内容“谁是 IP 某，请告诉 MAC 某”）；局域网中所有主机都收到，只有 IP 匹配的主机以<strong>单播</strong>方式回 ARP 应答；请求方把“IP → MAC”写入 ARP 缓存后再发送数据。若目的主机不在同一网段，则解析的是<strong>默认网关</strong>的 MAC，帧的目的 MAC 为网关，而 IP 目的地址仍是最终主机。</p>
+          <div class="lab">
+            <div class="lab-head">交互：ARP 地址解析过程 <span class="tag">广播请求、单播应答</span></div>
+            <div class="controls">
+              <button class="btn" id="arpPrev">上一步</button>
+              <button class="btn primary" id="arpNext">下一步</button>
+              <button class="btn warm" id="arpAuto">自动播放</button>
+              <button class="btn ghost" id="arpReset">重置</button>
+              <span class="chip" id="arpInfo">步骤 1 / 1</span>
+            </div>
+            <div class="cells" id="arpHosts" style="min-height:52px"></div>
+            <div class="readout"><span class="chip">当前帧：<b id="arpFrame">—</b></span></div>
+            <div class="table-wrap"><table class="tbl-compact" id="arpCache"></table></div>
+            <div class="log" id="arpLog"></div>
+          </div>
+
+          <h3>4.2 ICMP 网际控制报文协议</h3>
+          <p>ICMP 报文作为 IP 数据报的数据部分（协议号 1）传输，用于路由器/主机报告差错和进行网络探测。分为两类：</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>类型</th><th>报文</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td rowspan="5">差错报告报文</td><td>终点不可达</td><td>路由器/主机无法交付（网络不可达、主机不可达、端口不可达、协议不可达等）</td></tr>
+              <tr><td>源点抑制</td><td>通知源点降低发送速率（已废弃，现已不使用）</td></tr>
+              <tr><td>时间超过</td><td>TTL 减为 0 或分片重组超时；traceroute 用它探测路径</td></tr>
+              <tr><td>参数问题</td><td>首部字段有错（如版本号不对）</td></tr>
+              <tr><td>改变路由（重定向）</td><td>通知主机有更优路由</td></tr>
+              <tr><td rowspan="2">询问报文</td><td>回送请求 / 回送应答</td><td>ping 使用：测试目的主机可达性与 RTT</td></tr>
+              <tr><td>时间戳请求 / 应答</td><td>测量网络延迟、估计时钟偏差</td></tr>
+            </tbody>
+          </table></div>
+          <div class="note">不再发送 ICMP 差错报告的情况：对 ICMP 差错报告报文本身不再发差错；对非第一个分片、多播地址、特殊地址（如 127.0.0.1、0.0.0.0）不发。ICMP 不是传输层协议，没有端口号。</div>
+
+          <h3>4.3 DHCP 动态主机配置协议</h3>
+          <p>DHCP 是应用层协议，基于 UDP（服务器端口 <strong>67</strong>，客户端端口 <strong>68</strong>），用于主机自动获取 IP 地址、子网掩码、默认网关、DNS 服务器地址等。主机刚启动时使用源 IP <code>0.0.0.0</code>，以受限广播方式通信。典型四步 <strong>DORA</strong>：</p>
+          <div class="lab">
+            <div class="lab-head">交互：DHCP 四步（Discover → Offer → Request → ACK） <span class="tag">端口与广播</span></div>
+            <div class="controls">
+              <button class="btn" id="dhcpPrev">上一步</button>
+              <button class="btn primary" id="dhcpNext">下一步</button>
+              <button class="btn warm" id="dhcpAuto">自动播放</button>
+              <button class="btn ghost" id="dhcpReset">重置</button>
+              <span class="chip" id="dhcpInfo">步骤 1 / 1</span>
+            </div>
+            <div id="dhcpSteps" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px"></div>
+            <div class="log" id="dhcpLog"></div>
+          </div>
+          <div class="note">要点：Discover 是客户端广播（可能有多台 DHCP 服务器回应）；Offer 由服务器提供地址等参数；Request 客户端以广播形式正式请求（通知所有服务器自己选了哪台）；ACK 服务器确认，分配租期。续租在租期的一半（T1）时尝试向原服务器请求，若失败则到 7/8 租期（T2）向任意服务器请求。跨网段需要 DHCP 中继（DHCP Relay）。</div>
+        </div>
+      </section>
+
+      <!-- ========== 5 路由 ========== -->
+      <section id="routing">
+        <h2>5. 路由协议：RIP、OSPF、BGP</h2>
+        <div class="card">
+          <div class="table-wrap"><table>
+            <thead><tr><th>协议</th><th>类型</th><th>算法</th><th>度量 / 范围</th><th>封装与端口</th><th>特点</th></tr></thead>
+            <tbody>
+              <tr><td>RIP</td><td>内部网关协议 IGP（AS 内）</td><td>距离向量（Bellman-Ford）</td><td>跳数，最大 15，16 表示不可达；只适用于小型网络</td><td>UDP 520；每 30 s 与相邻路由器交换一次完整路由表；最多 25 条/报文</td><td>实现简单；收敛慢（“坏消息传得慢”），支持水平分割/毒性逆转；度量不考虑带宽/时延</td></tr>
+              <tr><td>OSPF</td><td>IGP（AS 内）</td><td>链路状态（Dijkstra SPF）</td><td>代价（cost，与带宽有关，通常 100 Mb/s ÷ 带宽）；支持 VLSM/CIDR</td><td>直接封装在 IP 中，协议号 89；不使用 TCP/UDP</td><td>洪泛 LSA 使全网有相同链路状态数据库；收敛快；支持认证、等价多路径、划分区域（骨干区域 0.0.0.0）；DR/BDR 减少广播</td></tr>
+              <tr><td>BGP</td><td>外部网关协议 EGP（AS 间）</td><td>路径向量（Path-Vector）</td><td>AS 路径长度、策略等；不追求最短，注重可达与策略</td><td>TCP 179；eBGP（不同 AS）、iBGP（同 AS）</td><td>在 AS 之间交换可达性信息；使用 AS_PATH 避免环路；规模大（全球路由表）</td></tr>
+            </tbody>
+          </table></div>
+          <div class="note"><b>距离向量 RIP 的更新规律</b>：收到相邻路由器 X 发来的 RIP 报文（目的网络、距离），对每个条目：先把“下一跳”改成 X、距离加 1。若原路由表没有该网络则添加；若原表已有且原下一跳就是 X，则无条件替换；否则只有当新距离更小时才更新，否则保持。RIP 每 30 秒广播一次，重启/超时后距离置 16。</div>
+          <details class="fold"><summary>例题：RIP 路由表更新</summary><div class="fold-body">
+            <p>路由器 R1 原路由表：N1 距离 3（下一跳 R2），N2 距离 2（下一跳 R3），N3 距离 1（下一跳 R2）。收到 R2 的报文：N1 距离 2，N2 距离 1，N4 距离 5。求 R1 更新后的表。</p>
+            <ul>
+              <li>N1：经 R2，新距离 = 2+1 = 3；原下一跳也是 R2 → 无条件更新为距离 3（下一跳 R2）。（即使距离相同也刷新计时器）</li>
+              <li>N2：经 R2 新距离 = 1+1 = 2；原下一跳是 R3、距离 2，下一跳不同且新距离不更小 → 不更新，保留 N2 距离 2（下一跳 R3）。</li>
+              <li>N3：R2 报文未包含 N3，保留距离 1（下一跳 R2）。</li>
+              <li>N4：原表无，添加 N4 距离 6（下一跳 R2）。</li>
+            </ul>
+            <p>最终：N1 3(R2)、N2 2(R3)、N3 1(R2)、N4 6(R2)。</p>
+          </div></details>
+          <details class="fold"><summary>例题：OSPF 与 RIP 的区别（简答/选择）</summary><div class="fold-body">
+            <p>① RIP 用 UDP 520，OSPF 直接封装在 IP 中（协议号 89）；② RIP 是距离向量，OSPF 是链路状态；③ RIP 只在相邻路由器之间交换完整路由表，OSPF 向自治系统内所有路由器洪泛链路状态通告（LSA）；④ RIP 最大 15 跳，OSPF 无跳数限制，适合大规模网络；⑤ OSPF 收敛快、支持区域划分和认证，RIP 收敛慢。</p>
+          </div></details>
+        </div>
+      </section>
+
+      <!-- ========== 6 进阶 ========== -->
+      <section id="advanced">
+        <h2>6. 组播、IPv6、NAT 与移动 IP</h2>
+        <div class="card">
+          <h3>6.1 IP 组播（多播）</h3>
+          <ul>
+            <li>组播地址：D 类地址 <code>224.0.0.0 ~ 239.255.255.255</code>（前 4 位 1110），只能作为目的地址，不能作为源地址。</li>
+            <li>有些组播地址有特殊含义：224.0.0.1 本子网所有系统、224.0.0.2 本子网所有路由器、224.0.0.5/6 OSPF 路由器/DR、224.0.0.9 RIPv2、239.255.255.250 SSDP。</li>
+            <li><strong>IGMP</strong>（网际组管理协议）：主机用来通知本地组播路由器自己加入/退出某个组播组；路由器周期性查询。IGMP 只在主机与本地路由器之间，不负责跨网络转发。</li>
+            <li><strong>组播路由协议</strong>：在路由器之间构造组播转发树（源树/共享树），如 DVMRP、MOSPF、PIM-DM/PIM-SM；转发依据是“从特定源到特定组的路径”，而不是普通单播路由表。</li>
+            <li><strong>组播 IP → 以太网组播 MAC 的映射</strong>：取 D 类 IP 的低 23 位放进 MAC 地址 <code>01-00-5E-00-00-00 ~ 01-00-5E-7F-FF-FF</code> 的低 23 位（前 25 位固定为 01-00-5E 且最高位为 0）。因为 IP 组播地址的低 28 位中有 5 位被丢掉，所以 <strong>32 个不同的组播 IP 会映射到同一个组播 MAC</strong>，主机收到帧后还需要在 IP 层根据目的 IP 过滤。</li>
+          </ul>
+
+          <h3>6.2 IPv6</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>方面</th><th>IPv4</th><th>IPv6</th></tr></thead>
+            <tbody>
+              <tr><td>地址长度</td><td>32 位，点分十进制</td><td><b>128 位</b>，冒号十六进制；可用 :: 压缩一段连续的 0（只能出现一次）</td></tr>
+              <tr><td>首部</td><td>20 B 固定 + 可选（最长 60 B）</td><td><b>40 B 固定首部</b>，8 个字段；扩展首部可选</td></tr>
+              <tr><td>首部字段</td><td>12+ 字段</td><td>版本、通信量类、流标签、有效载荷长度、<b>下一个首部</b>、<b>跳数限制</b>、源地址、目的地址</td></tr>
+              <tr><td>分片</td><td>路由器可对分组分片</td><td><b>路由器不分片</b>；只有源主机可以分片（用扩展首部）；路径 MTU 发现由源端做</td></tr>
+              <tr><td>首部校验和</td><td>有（每跳重算）</td><td><b>没有</b>（减少处理开销，由上层校验）</td></tr>
+              <tr><td>ARP / 广播</td><td>ARP 解析 MAC，有广播</td><td>用 <b>NDP（ICMPv6）</b> 替代 ARP，支持邻居发现、地址自动配置（SLAAC）；不用广播，用组播</td></tr>
+              <tr><td>过渡技术</td><td>—</td><td>双栈（Dual Stack）、隧道（IPv6 over IPv4，如 6to4）、协议翻译（NAT64）</td></tr>
+            </tbody>
+          </table></div>
+          <p class="small">IPv6 地址写法示例：<code>2001:0db8:0000:0000:0000:ff00:0042:8329</code> → 去掉前导 0 → <code>2001:db8::ff00:42:8329</code>。<code>::1</code> 为环回地址，<code>::</code> 为未指定地址，<code>fe80::/10</code> 为链路本地地址。<code>IPv4 映射地址 ::ffff:192.0.2.1</code>。</p>
+
+          <h3>6.3 NAT 网络地址转换</h3>
+          <p>私有网络内部使用私有 IP；访问公网时，NAT 路由器把（内部 IP, 端口）转换为（公网 IP, 新端口），并在 NAT 转换表中记录映射，回程分组按表反向转换。使用端口号进行多路复用称为 <strong>NAPT</strong>。NAT 使多个内网主机共享一个公网 IP，节省 IPv4 地址；但外网不能主动访问内网主机（除非配置端口映射/静态 NAT），且破坏了端到端透明性，某些应用需要 ALG 或穿透技术。</p>
+          <div class="table-wrap"><table class="tbl-compact">
+            <thead><tr><th>方向</th><th>内网（IP:端口）</th><th>NAT 转换表</th><th>外网（IP:端口）</th></tr></thead>
+            <tbody>
+              <tr><td>出</td><td>192.168.1.10:3345</td><td>↔ 203.113.7.1:5001</td><td>198.51.100.10:80</td></tr>
+              <tr><td>回</td><td>192.168.1.10:3345</td><td>↔ 203.113.7.1:5001</td><td>198.51.100.10:80</td></tr>
+            </tbody>
+          </table></div>
+          <p class="small">NAT 路由器至少有一个公网接口地址；转换表项有超时时间；NAT 工作在网络层+传输层（改 IP 和端口）。</p>
+
+          <h3>6.4 移动 IP</h3>
+          <ul>
+            <li>移动结点拥有<strong>永久归属地址（home address）</strong>；在其归属网络有<strong>归属代理（home agent）</strong>；漫游到外地网络后，通过<strong>外地代理（foreign agent）</strong>获得<strong>转交地址（care-of address, COA）</strong>。</li>
+            <li>通信过程：移动结点向外地代理注册 COA → 外地代理通知归属代理 → 归属代理拦截发往归属地址的分组，通过<strong>隧道</strong>转发给 COA → 外地代理解封装交给移动结点。回程可由移动结点直接路由给通信对端（三角路由问题）。</li>
+            <li>408 主要考名词（归属代理、外地代理、转交地址）和“隧道转发”的概念。</li>
+          </ul>
+
+          <h3>6.5 路由器的组成与转发流程</h3>
+          <p>路由器结构：输入端口（链路层处理、查表、排队）、交换结构（将输入端口分组送到输出端口）、输出端口（排队、链路层重封装、发送）、路由处理器（运行路由协议、维护路由表/转发表）。转发流程：接收帧 → 剥去链路层首尾 → 查目的 IP 对应的转发表项（最长前缀匹配）→ TTL−1、重算首部校验和 → 封装成新的帧从输出端口发送。若 TTL=0 或需要分片但 DF=1 且超 MTU，丢弃并回 ICMP 差错。</p>
+        </div>
+      </section>
+
+      <!-- ========== 7 真题 ========== -->
+      <section id="exam">
+        <h2>7. 真题风格例题与自测</h2>
+        <div class="card">
+          <details class="fold"><summary>例 1：分片与片偏移</summary><div class="fold-body">
+            <p>一个 IP 数据报的数据部分为 4000 B，首部 20 B，经过 MTU=1500 B 的链路，求各分片的总长度、MF 和片偏移。</p>
+            <p>每片最大数据长度 = ⌊(1500−20)/8⌋×8 = 1480 B。分片：</p>
+            <ul>
+              <li>第 1 片：数据 1480 B，总长度 1500 B，MF=1，片偏移 0；</li>
+              <li>第 2 片：数据 1480 B，总长度 1500 B，MF=1，片偏移 1480/8 = 185；</li>
+              <li>第 3 片：数据 4000−2960 = 1040 B，总长度 1060 B，MF=0，片偏移 2960/8 = 370。</li>
+            </ul>
+            <p>三片首部中的标识字段相同，接收端据此以及 MF/片偏移重组。</p>
+          </div></details>
+          <details class="fold"><summary>例 2：子网划分与主机数</summary><div class="fold-body">
+            <p>将 172.16.0.0/16 划分为 8 个等长子网，求子网掩码和每个子网的可用主机数。若某个子网需要容纳 2000 台主机，应如何调整？</p>
+            <p>8 = 2³，需要借 3 位 → 前缀 16+3=19，即 /19，掩码 255.255.224.0；剩余主机位 32−19=13，每个子网 2¹³=8192 个地址，可用 8190 台主机，满足 2000 台；若希望更节省地址，可用 VLSM 单独给该子网分配 /21（2048 个地址，可用 2046）。</p>
+          </div></details>
+          <details class="fold"><summary>例 3：最长前缀匹配</summary><div class="fold-body">
+            <p>路由表：192.168.0.0/16 → 端口1，192.168.1.0/24 → 端口2，192.168.1.128/25 → 端口3，0.0.0.0/0 → 端口4。目的 IP 为 192.168.1.130 和 192.168.2.5 时分别从哪个端口转发？</p>
+            <p>192.168.1.130：匹配 /16、/24、/25、/0；最长前缀 /25 → 端口 3。<br>192.168.2.5：匹配 /16 和 /0；/16 更长 → 端口 1。若表中只有 /24 与 /0，则 192.168.1.130 走 /24（端口2）。</p>
+          </div></details>
+          <details class="fold"><summary>例 4：TTL 与 ICMP</summary><div class="fold-body">
+            <p>主机 A 用 traceroute 探测到主机 B 的路径，途中经过路由器 R1、R2。traceroute 如何知道经过哪些路由器？</p>
+            <p>traceroute 从 TTL=1 开始依次增大 TTL 发送探测分组：TTL=1 的分组到 R1 后 TTL 减为 0，R1 丢弃并回 ICMP 时间超过报文，traceroute 记录 R1 的地址；TTL=2 时到达 R2 才超时，记录 R2；……直到探测分组到达目的主机（可能收到 UDP 端口不可达 ICMP 或 ICMP 回送应答），从而得到路径。Windows 的 tracert 使用 ICMP 回送请求，Unix/Linux 的 traceroute 默认使用 UDP 高端口。</p>
+          </div></details>
+
+          <h3>自测</h3>
+          <div class="quiz" data-answer="C">
+            <div class="q">1. 一个 IP 数据报总长 4000 B（首部 20 B），MTU=1500 B，分片后最后一片的片偏移字段是？</div>
+            <div class="opts"><button class="opt" data-k="A">A. 0</button><button class="opt" data-k="B">B. 185</button><button class="opt" data-k="C">C. 370</button><button class="opt" data-k="D">D. 1480</button></div>
+            <div class="explain">数据部分 3980 B，每片最多 1480 B 数据：3980 = 1480+1480+1020，最后一片数据起始字节偏移为 2960，2960/8=370。题目给总长 4000 时数据部分为 3980。</div>
+          </div>
+          <div class="quiz" data-answer="B">
+            <div class="q">2. 主机 192.168.1.130/25 所在子网的网络地址和广播地址分别是？</div>
+            <div class="opts"><button class="opt" data-k="A">A. 192.168.1.0，192.168.1.255</button><button class="opt" data-k="B">B. 192.168.1.128，192.168.1.255</button><button class="opt" data-k="C">C. 192.168.1.128，192.168.1.191</button><button class="opt" data-k="D">D. 192.168.1.0，192.168.1.127</button></div>
+            <div class="explain">/25 的掩码 255.255.255.128，网络地址 = IP & 掩码 = 192.168.1.128，广播地址 = 192.168.1.255。</div>
+          </div>
+          <div class="quiz" data-answer="A">
+            <div class="q">3. 路由器收到一个目的 IP 与本机不匹配的 IP 分组时，TTL 字段会发生什么变化？</div>
+            <div class="opts"><button class="opt" data-k="A">A. TTL 减 1，若为 0 则丢弃并发送 ICMP 时间超过报文</button><button class="opt" data-k="B">B. TTL 不变</button><button class="opt" data-k="C">C. TTL 加 1</button><button class="opt" data-k="D">D. TTL 被清零后直接转发</button></div>
+            <div class="explain">路由器转发分组时 TTL 减 1；若减为 0 则丢弃并回 ICMP 时间超过，用于防止环路。</div>
+          </div>
+          <div class="quiz" data-answer="C">
+            <div class="q">4. 下列协议中，直接封装在 IP 数据报中（不使用 UDP/TCP）的是？</div>
+            <div class="opts"><button class="opt" data-k="A">A. RIP</button><button class="opt" data-k="B">B. BGP</button><button class="opt" data-k="C">C. OSPF</button><button class="opt" data-k="D">D. DHCP</button></div>
+            <div class="explain">OSPF 协议号 89，直接使用 IP；RIP 使用 UDP 520，BGP 使用 TCP 179，DHCP 使用 UDP 67/68。</div>
+          </div>
+          <div class="quiz" data-answer="D">
+            <div class="q">5. 关于 IPv6，下列说法正确的是？</div>
+            <div class="opts"><button class="opt" data-k="A">A. IPv6 首部有校验和字段</button><button class="opt" data-k="B">B. IPv6 路由器可以对分组进行分片</button><button class="opt" data-k="C">C. IPv6 地址是 64 位</button><button class="opt" data-k="D">D. IPv6 首部长度固定为 40 B，路由器一般不分片，只有源主机可以分片</button></div>
+            <div class="explain">IPv6 地址 128 位，首部 40 B 固定，无首部校验和；路由器不分片，只有源主机可分片；用扩展首部实现可选功能。</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<footer id="sitefoot"></footer>
+<script src="assets/common.js"></script>
+<script>
+const { $, $$ } = Site;
+/* ===== 本章思维导图 ===== */
+Site.chapterMap($('#chapterMap'), {
+  t: '网络层',
+  d: '主机到主机地传送分组：IP 负责寻址与转发，配套协议解决地址解析、差错报告与自动配置，路由协议负责生成路由表。',
+  c: [
+    { t: 'IPv4', href: 'cn-network.html#ipv4', d: 'IPv4 数据报格式、分片与重组、编址与 CIDR。', c: [
+      { t: '首部与分片', d: '首部 20~60 B；总长度、标识、DF/MF、片偏移（8 B 单位）、TTL、协议、首部校验和。', href: 'cn-network.html#ipv4' },
+      { t: '编址与 CIDR', d: 'A/B/C/D/E 类、私有地址、子网掩码、CIDR、路由聚合、最长前缀匹配。', href: 'cn-network.html#address' }
+    ] },
+    { t: '配套协议', href: 'cn-network.html#arp', d: 'ARP、ICMP、DHCP 的作用、报文与端口。', c: [
+      { t: 'ARP 地址解析', d: '同一网段广播请求、单播应答；跨网段解析默认网关的 MAC；ARP 高速缓存。', href: 'cn-network.html#arp' },
+      { t: 'ICMP 与 DHCP', d: 'ICMP 差错报告与询问（ping/traceroute）；DHCP 四步 DORA，UDP 67/68。', href: 'cn-network.html#arp' }
+    ] },
+    { t: '路由协议', href: 'cn-network.html#routing', d: 'RIP、OSPF、BGP 的算法、度量、封装与端口。', c: [
+      { t: 'RIP 与 OSPF', d: 'RIP 距离向量、UDP 520、最大 15 跳；OSPF 链路状态、IP 协议号 89、Dijkstra。', href: 'cn-network.html#routing' },
+      { t: 'BGP', d: 'AS 间的路径向量协议，TCP 179，基于策略选路，AS_PATH 防环。', href: 'cn-network.html#routing' }
+    ] },
+    { t: '进阶专题', href: 'cn-network.html#advanced', d: '组播、IPv6、NAT、移动 IP 与路由器转发。', c: [
+      { t: '组播与 IGMP', d: 'D 类地址 224.0.0.0/4；IGMP 管理主机加入/退出；组播路由构造转发树。', href: 'cn-network.html#advanced' },
+      { t: 'IPv6 与 NAT', d: 'IPv6 128 位地址、40 B 固定首部、无首部校验和、路由器不分片；NAT 私有地址转换。', href: 'cn-network.html#advanced' }
+    ] }
+  ]
+}, $('#chapterMapDetail'));
+
+function Stepper(prefix, delay) {
+  const el = id => document.getElementById(prefix + id);
+  const prev = el('Prev'), next = el('Next'), auto = el('Auto'), reset = el('Reset'), info = el('Info');
+  let steps = [], render = null, idx = 0, timer = null, d = delay || 800;
+  const stop = () => { if (timer) { clearInterval(timer); timer = null; } };
+  const show = k => { if (!steps.length || !render) return; idx = Math.max(0, Math.min(steps.length - 1, k)); render(steps[idx], idx); info.textContent = `步骤 ${idx + 1} / ${steps.length}`; };
+  prev.onclick = () => { stop(); show(idx - 1); };
+  next.onclick = () => { stop(); show(idx + 1); };
+  auto.onclick = () => { if (timer) { stop(); return; } if (idx >= steps.length - 1) show(0); timer = setInterval(() => { if (idx >= steps.length - 1) { stop(); return; } show(idx + 1); }, d); };
+  reset.onclick = () => { stop(); show(0); };
+  return { set(list, fn, newDelay) { stop(); steps = list; render = fn; if (newDelay) d = newDelay; show(0); }, refresh() { stop(); show(idx); }, stop };
+}
+function ipToInt(s) {
+  const p = s.trim().split('.');
+  if (p.length !== 4) throw new Error('IP 地址必须是点分十进制四段');
+  const n = p.map(x => { if (!/^\d+$/.test(x)) throw new Error('IP 地址每段必须是数字'); const v = parseInt(x, 10); if (v < 0 || v > 255) throw new Error('IP 每段范围 0~255'); return v; });
+  return ((n[0] << 24) | (n[1] << 16) | (n[2] << 8) | n[3]) >>> 0;
+}
+function intToIp(n) { return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.'); }
+function intToBin(n) { return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].map(x => x.toString(2).padStart(8, '0')).join('.'); }
+function maskFromPrefix(prefix) { return prefix === 0 ? 0 : (0xFFFFFFFF << (32 - prefix)) >>> 0; }
+function prefixFromMask(mask) { let p = 0; for (let i = 31; i >= 0; i--) { if ((mask >>> i) & 1) p++; else break; } return p; }
+
+/* ================= IPv4 分片 ================= */
+$('#frBtn').onclick = () => {
+  const data = parseInt($('#frData').value), mtu = parseInt($('#frMtu').value), hdr = parseInt($('#frHdr').value);
+  if (!(data > 0 && mtu > 0 && hdr >= 20 && hdr <= 60 && hdr % 4 === 0)) { $('#frLog').textContent = '请输入有效数据：数据部分 >0，MTU >0，首部长度 20~60 且为 4 的倍数。'; return; }
+  if (mtu > 65535) { $('#frLog').textContent = 'MTU 不能超过 65535。'; return; }
+  if (data + hdr > 65535) { $('#frLog').textContent = '数据+首部超过 IPv4 总长度 16 位上限（65535 B），需要上层先分段。'; return; }
+  $('#frOut').innerHTML = '';
+  let html = '<thead><tr><th>片号</th><th>数据长度(B)</th><th>首部(B)</th><th>总长度(B)</th><th>MF</th><th>DF</th><th>片偏移(单位8B)</th><th>在原数据中的字节范围</th></tr></thead><tbody>';
+  if (data + hdr <= mtu) {
+    html += `<tr><td>1</td><td>${data}</td><td>${hdr}</td><td>${data + hdr}</td><td>0</td><td>0</td><td>0</td><td>0 ~ ${data - 1}</td></tr>`;
+    $('#frOut').innerHTML = '<span class="chip" style="color:var(--green)">不需要分片：总长度 ≤ MTU</span>';
+  } else {
+    const maxPay = Math.floor((mtu - hdr) / 8) * 8;
+    if (maxPay <= 0) { $('#frLog').textContent = 'MTU 太小，放不下首部 + 至少 8 B 数据，无法分片。'; return; }
+    let remain = data, offsetBytes = 0, n = 0;
+    const parts = [];
+    while (remain > 0) {
+      const pay = Math.min(maxPay, remain); remain -= pay; n++;
+      parts.push({ n, pay, mf: remain > 0 ? 1 : 0, off: offsetBytes / 8, start: offsetBytes, end: offsetBytes + pay - 1 });
+      offsetBytes += pay;
+    }
+    parts.forEach(p => { html += `<tr><td>${p.n}</td><td>${p.pay}</td><td>${hdr}</td><td>${p.pay + hdr}</td><td>${p.mf}</td><td>0</td><td>${p.off}</td><td>${p.start} ~ ${p.end}</td></tr>`; });
+    $('#frOut').innerHTML = `<span class="chip">共 <b>${parts.length}</b> 片</span><span class="chip">每片最大数据 <b>${maxPay} B</b></span><span class="chip">片偏移单位 8 B</span>`;
+  }
+  html += '</tbody>';
+  $('#frTable').innerHTML = `<table class="tbl-compact">${html}</table>`;
+  $('#frLog').textContent = '规则：除最后一片外，每片数据长度必须是 8 的倍数；片偏移 = 该片数据首字节在原数据部分中的偏移 ÷ 8；MF=1 表示后面还有分片，最后一片 MF=0。所有分片 IP 首部中的标识字段相同。若 DF=1 且总长度>MTU，路由器丢弃分组并回 ICMP 终点不可达（需要分片但 DF 置位）。';
+};
+$('#frBtn').click();
+
+/* ================= 子网计算器 ================= */
+$('#subMask').addEventListener('change', () => {
+  try { const m = ipToInt($('#subMask').value); $('#subPrefix').value = prefixFromMask(m); } catch (e) { }
+});
+$('#subBtn').onclick = () => {
+  try {
+    const prefix = parseInt($('#subPrefix').value);
+    if (!(prefix >= 0 && prefix <= 32)) throw new Error('前缀长度必须在 0~32 之间');
+    const ip = ipToInt($('#subIp').value);
+    const mask = maskFromPrefix(prefix);
+    const net = (ip & mask) >>> 0;
+    const bc = (net | (~mask >>> 0)) >>> 0;
+    const total = 2 ** (32 - prefix);
+    const first = prefix >= 31 ? net : (net + 1) >>> 0;
+    const last = prefix >= 31 ? bc : (bc - 1) >>> 0;
+    const usable = prefix <= 30 ? total - 2 : (prefix === 31 ? 2 : 1);
+    const firstOct = (ip >>> 24) & 255;
+    let cls = firstOct === 127 ? '环回地址（127.0.0.0/8）' : firstOct <= 126 ? 'A 类' : firstOct <= 191 ? 'B 类 (128~191)' : firstOct <= 223 ? 'C 类 (192~223)' : firstOct <= 239 ? 'D 类（组播）' : 'E 类（保留）';
+    let defPrefix = firstOct <= 126 ? 8 : firstOct <= 191 ? 16 : firstOct <= 223 ? 24 : '—';
+    $('#subOut').innerHTML = `
+      <span class="chip">类别：<b>${cls}</b>（类默认前缀 ${defPrefix}）</span>
+      <span class="chip">子网掩码：<b>${intToIp(mask)}</b>（/${prefix}）</span>
+      <span class="chip">网络地址：<b style="color:var(--green)">${intToIp(net)}</b></span>
+      <span class="chip">广播地址：<b style="color:var(--red)">${intToIp(bc)}</b></span>
+      <span class="chip">可用主机范围：<b>${intToIp(first)} ~ ${intToIp(last)}</b></span>
+      <span class="chip">地址总数：<b>${total}</b></span>
+      <span class="chip">可用主机数：<b>${usable}</b>${prefix >= 31 ? '（/31、/32 特殊约定）' : '（总地址 − 网络地址 − 广播地址）'}</span>`;
+    $('#subLog').textContent = `IP 二进制：${intToBin(ip)}\n掩码：      ${intToBin(mask)}\n网络地址 = IP AND 掩码：${intToBin(net)}\n主机位共 ${32 - prefix} 位，主机位全 0 为网络地址、全 1 为广播地址，其余可分配给主机。${prefix < (defPrefix === '—' ? 32 : defPrefix) ? '前缀长度小于该类默认前缀，属于超网（路由聚合）场景。' : ''}`;
+  } catch (e) { $('#subOut').innerHTML = `<span class="chip" style="color:var(--red)">${e.message}</span>`; $('#subLog').textContent = ''; }
+};
+$('#subBtn').click();
+
+/* ================= 最长前缀匹配 ================= */
+const ROUTES = [
+  { net: '192.168.0.0', prefix: 16, port: '端口 1', a: '192.168.0.0/16 → 端口1' },
+  { net: '192.168.1.0', prefix: 24, port: '端口 2', a: '192.168.1.0/24 → 端口2' },
+  { net: '192.168.1.128', prefix: 25, port: '端口 3', a: '192.168.1.128/25 → 端口3' },
+  { net: '0.0.0.0', prefix: 0, port: '端口 4（默认路由）', a: '0.0.0.0/0 → 默认路由 端口4' }
+];
+$('#lpmBtn').onclick = () => {
+  try {
+    const ip = ipToInt($('#lpmIp').value);
+    const rows = ROUTES.map(r => {
+      const rn = ipToInt(r.net), m = maskFromPrefix(r.prefix);
+      const match = ((ip & m) >>> 0) === rn;
+      return { ...r, match };
+    });
+    const matches = rows.filter(r => r.match).sort((a, b) => b.prefix - a.prefix);
+    const best = matches[0];
+    let h = '<thead><tr><th>路由表项</th><th>前缀长度</th><th>是否匹配目的 IP</th><th>说明</th></tr></thead><tbody>';
+    rows.forEach(r => {
+      h += `<tr style="${best && r.a === best.a ? 'background:rgba(52,211,153,.14);' : ''}"><td class="mono">${r.a}</td><td>${r.prefix}</td><td style="color:${r.match ? 'var(--green)' : 'var(--muted)'}">${r.match ? '✓ 匹配' : '✗ 不匹配'}</td><td>${r.match ? (best && r.a === best.a ? '最长前缀 → 选中' : '匹配但前缀较短，被更长的覆盖') : '—'}</td></tr>`;
+    });
+    h += '</tbody>';
+    $('#lpmTable').innerHTML = `<table class="tbl-compact">${h}</table>`;
+    $('#lpmLog').textContent = `目的 IP ${intToIp(ip)}：匹配的前缀有 ${matches.map(m => m.a.split(' ')[0]).join('、')}。最长前缀为 /${best.prefix}，选择 <b>${best.a}</b> 转发。最长前缀匹配保证选到最具体的路由。`;
+  } catch (e) { $('#lpmLog').textContent = e.message; $('#lpmTable').innerHTML = ''; }
+};
+$('#lpmBtn').click();
+
+/* ================= ARP 演示 ================= */
+const ARP_STEPS = [
+  { src: null, dst: null, frame: '—', cache: [], note: '初始：PC1 的 ARP 高速缓存为空。PC1（192.168.1.10）想向同一局域网内的 PC2（192.168.1.11）发送 IP 数据报，但不知道 PC2 的 MAC 地址。' },
+  { src: 'PC1', dst: null, frame: '广播 ARP 请求：谁是 192.168.1.11？请告诉 AA-AA-AA-AA-AA-01', cache: [], note: 'PC1 查 ARP 缓存失败 → 发送 ARP 请求帧，目的 MAC 为广播地址 FF:FF:FF:FF:FF:FF，同一局域网所有主机（PC2、PC3）都能收到。' },
+  { src: 'PC2', dst: 'PC1', frame: '单播 ARP 应答：192.168.1.11 的 MAC 是 BB-BB-BB-BB-BB-02', cache: [{ ip: '192.168.1.11', mac: 'BB-BB-BB-BB-BB-02' }], note: 'PC3 发现请求的目标 IP 不是自己，丢弃；PC2 发现是问自己，于是把自己的 MAC 写入单播 ARP 应答发回 PC1（目的 MAC=AA-AA-AA-AA-AA-01）。PC2 也可以顺便缓存 PC1 的 IP-MAC 映射。' },
+  { src: 'PC1', dst: 'PC2', frame: 'IP 数据报（封装在目的 MAC = BB-BB-BB-BB-BB-02 的以太网帧中）', cache: [{ ip: '192.168.1.11', mac: 'BB-BB-BB-BB-BB-02' }], note: 'PC1 收到 ARP 应答，把 192.168.1.11 → BB-BB-BB-BB-BB-02 写入 ARP 缓存（有生存时间），然后把 IP 数据报封装成帧，目的 MAC 填 PC2 的 MAC 地址发送。' },
+  { src: 'PC1', dst: 'PC2', frame: '—（跨网段情形说明）', cache: [{ ip: '192.168.1.11', mac: 'BB-BB-BB-BB-BB-02' }], note: '若 PC1 要发往另一个网段的 192.168.2.20：它发现目的 IP 不在本网段，于是改为解析默认网关的 MAC；帧的目的 MAC 是网关，但 IP 目的地址仍是 192.168.2.20。每经过一个路由器，帧头 MAC 重写，IP 地址（除 TTL/校验和）不变。ARP 缓存可以减少广播。' }
+];
+const ARP_HOSTS = [['PC1', '192.168.1.10', 'AA-AA-AA-AA-AA-01'], ['PC2', '192.168.1.11', 'BB-BB-BB-BB-BB-02'], ['PC3', '192.168.1.12', 'CC-CC-CC-CC-CC-03']];
+function renderArp(step) {
+  $('#arpHosts').innerHTML = ARP_HOSTS.map(([name, ip, mac]) => `<div class="cell ${step.src === name ? 'hl' : (step.dst === name ? 'good' : '')}" style="min-width:150px"><span class="idx">${name}</span><div style="font-size:12px;line-height:1.5">${ip}<br><span style="color:var(--muted)">${mac}</span></div></div>`).join('');
+  $('#arpFrame').textContent = step.frame;
+  let h = '<thead><tr><th>IP 地址</th><th>MAC 地址</th></tr></thead><tbody>';
+  if (!step.cache.length) h += '<tr><td colspan="2" style="color:var(--muted)">（空）</td></tr>';
+  else step.cache.forEach(c => h += `<tr><td class="mono">${c.ip}</td><td class="mono">${c.mac}</td></tr>`);
+  h += '</tbody>';
+  $('#arpCache').innerHTML = h;
+  $('#arpLog').textContent = step.note;
+}
+const arpStepper = Stepper('arp', 1100);
+arpStepper.set(ARP_STEPS, renderArp);
+
+/* ================= DHCP 演示 ================= */
+const DHCP_STEPS = [
+  { name: 'Discover', dir: '客户端 → 服务器（广播）', ports: 'UDP 68 → 67', note: '客户端没有 IP（源 IP 0.0.0.0），广播发送 DHCP Discover，寻找网络中的 DHCP 服务器。目的 IP 255.255.255.255，目的端口 67。' },
+  { name: 'Offer', dir: '服务器 → 客户端', ports: 'UDP 67 → 68', note: 'DHCP 服务器收到 Discover 后，从地址池中选一个 IP，连同子网掩码、默认网关、DNS、租期一起通过 Offer 报文提供；可以单播或广播（看客户端是否已有地址）。' },
+  { name: 'Request', dir: '客户端 → 服务器（广播）', ports: 'UDP 68 → 67', note: '客户端可能收到多个 Offer，选择其中一个，广播发送 Request 报文正式请求该配置；广播的目的是告知所有服务器自己选择了哪一台，其他服务器可收回各自的 Offer。' },
+  { name: 'ACK', dir: '服务器 → 客户端', ports: 'UDP 67 → 68', note: '被选中的服务器发送 ACK 确认分配，包含 IP、掩码、网关、DNS、租期（默认租期和最大租期）。客户端收到 ACK 后才正式使用该 IP。' }
+];
+function renderDhcp(step, idx) {
+  $('#dhcpSteps').innerHTML = DHCP_STEPS.map((s, i) => `<div class="proto-card" style="${i === idx ? 'border-color:var(--accent2);box-shadow:0 0 0 2px rgba(251,191,36,.2);' : (i < idx ? 'border-color:var(--green);' : '')}"><h4>${i + 1}. ${s.name}</h4><div class="small">${s.dir}</div><div class="small mono">${s.ports}</div></div>`).join('');
+  $('#dhcpLog').textContent = `【${step.name}】${step.note}`;
+}
+const dhcpStepper = Stepper('dhcp', 1200);
+dhcpStepper.set(DHCP_STEPS, renderDhcp);
+</script>
+</body>
+</html>

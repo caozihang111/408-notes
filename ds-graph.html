@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>图（存储 · 遍历 · 最短路 · 生成树） | 408 Notes</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="ds-graph">
+<header id="topbar"></header>
+<div class="container">
+  <div class="page-head">
+    <div class="crumb">数据结构 / 第六章 图</div>
+    <h1>图：存储、遍历、最短路径与生成树</h1>
+    <p>邻接矩阵、邻接表、十字链表、邻接多重表对照；BFS / DFS、Prim、Kruskal、Dijkstra、Floyd、拓扑排序与关键路径均可单步操作，配状态表与图上标注。</p>
+  </div>
+  <section class="card chapter-map" aria-label="本章思维导图">
+    <h2>本章思维导图</h2>
+    <p class="cm-sub">点击节点查看该分支的考点提示，点击「进入本节详解」可跳到对应小节。</p>
+    <div id="chapterMap"></div>
+    <div class="mmap-detail" id="chapterMapDetail"></div>
+  </section>
+  <div class="with-toc">
+    <aside class="toc">
+      <b>本页目录</b>
+      <a href="#concepts">1. 图的基本概念</a>
+      <a href="#storage">2. 四种存储结构</a>
+      <a href="#traversal">3. 图的遍历 BFS/DFS</a>
+      <a href="#mst">4. 最小生成树 Prim/Kruskal</a>
+      <a href="#shortest">5. 最短路径 Dijkstra/Floyd</a>
+      <a href="#topo">6. 拓扑排序与关键路径</a>
+      <a href="#complexity">7. 复杂度总表与真题</a>
+    </aside>
+    <div class="content">
+      <!-- ============ 1 ============ -->
+      <section id="concepts">
+        <h2>1. 图的基本概念</h2>
+        <div class="card">
+          <div class="table-wrap"><table>
+            <thead><tr><th>概念</th><th>要点</th></tr></thead>
+            <tbody>
+              <tr><td>无向图 / 有向图</td><td>边 (vᵢ,vⱼ) 无方向 / 弧 ⟨vᵢ,vⱼ⟩ 有方向（弧尾→弧头）</td></tr>
+              <tr><td>简单图 / 多重图</td><td>简单图不含重边和自环；多重图允许重边（408 默认讨论简单图）</td></tr>
+              <tr><td>完全图</td><td>无向完全图有 n(n-1)/2 条边；有向完全图有 n(n-1) 条弧</td></tr>
+              <tr><td>度、入度、出度</td><td>无向图 ΣTD(v)=2e；有向图 ΣID(v)=ΣOD(v)=e；无向图度 = 有向图出度+入度</td></tr>
+              <tr><td>连通图</td><td>无向图任意两顶点间都有路径；n 个顶点的连通图至少有 <b>n-1</b> 条边（树）</td></tr>
+              <tr><td>强连通图</td><td>有向图任意两点互相可达；n 个顶点（n≥2）的强连通图至少有 <b>n</b> 条边（一个环）</td></tr>
+              <tr><td>连通分量 / 强连通分量</td><td>无向图的极大连通子图 / 有向图的极大强连通子图（极大：再加点就不连通）</td></tr>
+              <tr><td>生成树</td><td>含全部 n 个顶点、只有 n-1 条边的极小连通子图；n 个顶点的生成树不唯一</td></tr>
+              <tr><td>简单路径 / 回路</td><td>路径上顶点不重复为简单路径；首尾相同为回路/环；除首尾外不重复为简单回路</td></tr>
+              <tr><td>网</td><td>边上带权值的图（带权有向图/无向图）；最小生成树、最短路径都在网上讨论</td></tr>
+              <tr><td>稠密图 / 稀疏图</td><td>e 接近 n² 为稠密图，适合邻接矩阵；e 远小于 n² 为稀疏图，适合邻接表</td></tr>
+            </tbody>
+          </table></div>
+          <div class="note blue"><b>度与边数常用结论</b>：无向图所有顶点度数之和 = 2e，一定是偶数；有向图所有顶点入度之和 = 出度之和 = e。度为奇数的顶点个数一定是偶数（握手定理）。这些常在选择题里配合“能否画出这样的图”来考。</div>
+        </div>
+      </section>
+
+      <!-- ============ 2 ============ -->
+      <section id="storage">
+        <h2>2. 四种存储结构</h2>
+        <div class="card">
+          <h3>2.1 邻接矩阵（Adjacency Matrix）</h3>
+          <p>用 n×n 矩阵 <code>A[i][j]</code> 表示顶点 i 到 j 的边：无权图有边记 1、无边记 0；<strong>带权网</strong>有边记权值、无边记 ∞、对角线记 0（或按题目约定）。无向图的邻接矩阵是<strong>对称矩阵</strong>，有向图一般不对称。</p>
+          <ul>
+            <li>空间复杂度 <code>O(n²)</code>，与边数无关；适合稠密图。</li>
+            <li>判断两点是否有边 O(1)；求无向图顶点度 O(n)（数一行）；有向图出度 = 第 i 行之和、入度 = 第 i 列之和。</li>
+            <li>无向图第 i 行非零元素个数 = 顶点 i 的度；有向图第 i 行 = 出度，第 i 列 = 入度。</li>
+            <li>稀疏图用矩阵浪费大量空间 → 用邻接表。</li>
+          </ul>
+
+          <h3>2.2 邻接表（Adjacency List）</h3>
+          <p>顶点表（顺序存储）每个顶点挂一个单链表，链表结点存<strong>邻接点编号</strong>（网还要存权值）和 next 指针。无向图每条边在两个顶点的链表中各存一次，总边结点数 <code>2e</code>；有向图只存出边，总边结点数 <code>e</code>（求入度需遍历整个表，或用逆邻接表）。</p>
+          <ul>
+            <li>空间 <code>O(n+e)</code>，适合稀疏图。</li>
+            <li>找顶点 v 的所有邻接点：O(度(v))；判断 (u,v) 是否有边：O(度(u))。</li>
+            <li>邻接表的表示<strong>不唯一</strong>：边结点的次序取决于建表时的插入顺序（头插/尾插），所以同一图的 BFS/DFS 序列也可能不唯一。</li>
+          </ul>
+
+          <div class="note">下面用同一张带权无向图 G 对照邻接矩阵和邻接表。图中有 6 个顶点、10 条边：<span class="mono">A-B(6)、A-C(1)、A-D(5)、B-C(5)、B-E(3)、C-D(5)、C-E(6)、C-F(4)、D-F(2)、E-F(6)</span>。</div>
+
+          <div class="lab">
+            <div class="lab-head">交互：邻接矩阵 ↔ 邻接表同步高亮 <span class="tag">点边 / 矩阵格 / 链表结点</span></div>
+            <div class="controls" id="edgeBtns"></div>
+            <div class="grid2">
+              <div>
+                <div class="small" style="margin-bottom:4px">邻接矩阵（∞ 表示无边，对角线 0）</div>
+                <div class="table-wrap" id="matrixBox" style="margin:0"></div>
+              </div>
+              <div>
+                <div class="small" style="margin-bottom:4px">邻接表（顶点 → [邻接点 | 权值] → … → ∧）</div>
+                <div id="adjListBox" style="background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-family:var(--mono)"></div>
+              </div>
+            </div>
+            <div class="log" id="storeLog">点击任意一条边：矩阵里对称的两个格子、邻接表里两处结点会一起高亮。</div>
+          </div>
+
+          <h3>2.3 十字链表（Orthogonal List）—— 有向图</h3>
+          <p>邻接表便于查出边、不便于查入边；逆邻接表反过来。十字链表把两者结合：每个<strong>弧结点</strong>同时挂在“以它为弧尾”的出边链表和“以它为弧头”的入边链表上。</p>
+<pre>/* 弧结点 */
+typedef struct ArcBox {
+  int tailvex, headvex;              // 弧尾、弧头位置
+  struct ArcBox *hlink, *tlink;      // 弧头相同的下一条弧、弧尾相同的下一条弧
+  InfoType info;                     // 权值等信息
+} ArcBox;
+/* 顶点结点 */
+typedef struct VexNode {
+  VertexType data;
+  ArcBox *firstin, *firstout;        // 该顶点的第一条入弧、第一条出弧
+} VexNode;
+typedef struct { VexNode xlist[MaxV]; int vexnum, arcnum; } OLGraph;</pre>
+          <p>本页示例有向图 H 有 4 个顶点、6 条弧：<span class="mono">e1:1→2、e2:1→3、e3:2→4、e4:3→2、e5:3→4、e6:4→1</span>。</p>
+          <div class="lab">
+            <div class="lab-head">交互：十字链表弧结点双链表 <span class="tag">同一条弧在两处出现</span></div>
+            <div class="viz"><svg id="orthSvg" viewBox="0 0 680 420" width="680" height="420"></svg></div>
+            <div id="orthChains"></div>
+            <div class="log" id="orthLog">点击弧标签或链式结点：同一弧在出边表、入边表两处会同时高亮，表示它在十字链表中只存一个结点、被两条链同时串着。</div>
+          </div>
+
+          <h3>2.4 邻接多重表（Adjacency Multilist）—— 无向图</h3>
+          <p>无向图的邻接表中每条边存两份，删除边/顶点不方便。邻接多重表让<strong>每条边只用一个结点</strong>，同时挂在它两个端点的边链表中。</p>
+<pre>/* 边结点 */
+typedef struct EBox {
+  VisitIf mark;              // 访问标志（如遍历时标记是否访问过）
+  int ivex, jvex;            // 这条边依附的两个顶点
+  struct EBox *ilink, *jlink; // 依附于 ivex / jvex 的下一条边
+  InfoType info;             // 权值等
+} EBox;
+/* 顶点结点 */
+typedef struct VexBox {
+  VertexType data;
+  EBox *firstedge;           // 第一条依附该顶点的边
+} VexBox;
+typedef struct { VexBox adjmulist[MaxV]; int vexnum, edgenum; } AMLGraph;</pre>
+          <p>示例无向图 M 有 4 个顶点、5 条边：<span class="mono">e1:(A,B)、e2:(A,C)、e3:(B,C)、e4:(B,D)、e5:(C,D)</span>。</p>
+          <div class="lab">
+            <div class="lab-head">交互：邻接多重表边结点 <span class="tag">一条边、两个端点、两条链</span></div>
+            <div class="viz"><svg id="multiSvg" viewBox="0 0 680 420" width="680" height="420"></svg></div>
+            <div id="multiChains"></div>
+            <div class="log" id="multiLog">每条边只存一个结点，但在两个顶点的边表中各出现一次。点击结点或图上的边编号高亮。</div>
+          </div>
+
+          <h3>2.5 四种存储结构对比</h3>
+          <div class="table-wrap"><table>
+            <thead><tr><th>存储结构</th><th>适用图</th><th>空间</th><th>找邻接点 / 边</th><th>特点</th></tr></thead>
+            <tbody>
+              <tr><td>邻接矩阵</td><td>稠密图、任意图</td><td>O(n²)</td><td>O(n) 找邻接点；O(1) 判边</td><td>表示唯一，便于矩阵运算；稀疏图浪费空间</td></tr>
+              <tr><td>邻接表</td><td>稀疏图、任意图</td><td>O(n+e)</td><td>O(度(v))</td><td>无向图每条边存 2 次；表示不唯一；有向图求入度不便</td></tr>
+              <tr><td>十字链表</td><td>有向图</td><td>O(n+e)</td><td>出边/入边都 O(度)</td><td>弧结点同时在出链表和入链表；便于求入度和出度</td></tr>
+              <tr><td>邻接多重表</td><td>无向图</td><td>O(n+e)</td><td>O(度(v))</td><td>每条边只存一个结点；便于删除边、删除顶点</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- ============ 3 ============ -->
+      <section id="traversal">
+        <h2>3. 图的遍历：BFS / DFS</h2>
+        <div class="card">
+          <div class="grid2">
+            <div class="proto-card"><h4>广度优先搜索 BFS</h4>
+              <ul class="small">
+                <li>类似层次遍历，从起点开始逐层向外扩展，用<strong>队列</strong>实现。</li>
+                <li>访问 v 后把 v 的所有未访问邻接点入队；每个顶点入队一次，访问一次。</li>
+                <li><strong>无权图单源最短路径</strong>：BFS 得到的从起点到各点的路径边数最少。</li>
+                <li>需要 visited 数组防重复访问。</li>
+                <li>复杂度和邻接表/矩阵有关：见下。</li>
+              </ul>
+            </div>
+            <div class="proto-card"><h4>深度优先搜索 DFS</h4>
+              <ul class="small">
+                <li>类似树的先根遍历，用<strong>递归栈</strong>（或显式栈）实现。</li>
+                <li>访问 v 后任选一个未访问邻接点递归下去，走不通再回溯。</li>
+                <li>不同邻接点次序 → DFS 序列不同；邻接表表示不唯一时序列也不唯一。</li>
+                <li>可以求连通分量、判断连通性、判有向图是否有环（DFS 栈中后向边）等。</li>
+              </ul>
+            </div>
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>算法</th><th>邻接矩阵存储</th><th>邻接表存储</th><th>空间（visited/队列/栈）</th></tr></thead>
+            <tbody>
+              <tr><td>BFS</td><td>O(n²)</td><td>O(n+e)</td><td>O(n)</td></tr>
+              <tr><td>DFS</td><td>O(n²)</td><td>O(n+e)</td><td>O(n)（递归栈）</td></tr>
+            </tbody>
+          </table></div>
+          <div class="note">邻接矩阵中每个顶点都要扫描一整行（n 个），即使绝大多数位置是 0；所以矩阵存储的 BFS/DFS 固定 O(n²)，与边数无关。邻接表只扫描实际边，无向图每个边被扫描两次，所以 O(n+e)。</div>
+
+          <div class="lab">
+            <div class="lab-head">交互：BFS / DFS 逐步演示 <span class="tag">队列·递归栈·生成树边</span></div>
+            <div class="controls">
+              <label>起点 <select id="travStart"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option></select></label>
+              <button class="btn primary" id="bfsBtn">BFS 演示</button>
+              <button class="btn warm" id="dfsBtn">DFS 演示</button>
+              <button class="btn" id="travPrev">上一步</button>
+              <button class="btn" id="travNext">下一步</button>
+              <button class="btn warm" id="travAuto">自动播放</button>
+              <button class="btn ghost" id="travReset">重置</button>
+              <span class="chip" id="travInfo">步骤 1 / 1</span>
+            </div>
+            <div class="viz"><svg id="travSvg" viewBox="0 0 680 420" width="680" height="420"></svg></div>
+            <div class="readout"><span class="chip" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap" id="travFrontier"></span></div>
+            <div class="cells" id="travOrder" style="min-height:38px"></div>
+            <div class="log" id="travLog">选择起点，再点 BFS 或 DFS 演示。带绿色边的是遍历生成树（BFS 生成树/DFS 生成树）的树边。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 4 ============ -->
+      <section id="mst">
+        <h2>4. 最小生成树（MST）：Prim 与 Kruskal</h2>
+        <div class="card">
+          <p><strong>最小生成树</strong>：连通带权无向图的所有生成树中，边权之和最小的那棵。MST 的性质：若某条边是图中权值最小的边，则一定存在包含它的 MST；若所有边权互不相同，则 MST 唯一；否则可能不唯一。MST 一定有 n-1 条边。</p>
+          <div class="grid2">
+            <div class="proto-card"><h4>Prim（加点法 / 贪心）</h4>
+              <p class="small">从一个顶点开始，每次选择连接“已在树中的点集”和“不在树中的点”的<strong>权值最小的边</strong>，把新点加入，直到所有点加入。维护 lowcost[v]=v 到当前树的最小边权，parent[v] 对应边的另一端。</p>
+              <ul class="small">
+                <li>时间：邻接矩阵 + 数组 lowcost 实现 <b>O(n²)</b>；用小根堆优化 O(e log n)（或 O((n+e)log n)）。</li>
+                <li>空间：O(n)（lowcost、parent、inTree）；邻接矩阵本身 O(n²)。</li>
+                <li>适合<strong>稠密图</strong>；从一个点开始，不需要对全图边排序。</li>
+              </ul>
+            </div>
+            <div class="proto-card"><h4>Kruskal（加边法 / 并查集）</h4>
+              <p class="small">把所有边按权值从小到大排序，依次考察：若边的两个端点属于不同连通分量就选它（并查集 union），否则舍弃（会成环）。选够 n-1 条边为止。</p>
+              <ul class="small">
+                <li>时间：排序 O(e log e)，并查集近似 O(e α(n))，总计 <b>O(e log e)</b>。</li>
+                <li>空间：O(n+e)（存边 + 并查集）。</li>
+                <li>适合<strong>稀疏图</strong>；多次判断是否成环。</li>
+              </ul>
+            </div>
+          </div>
+          <div class="note">本页图 G 的 MST 总权值应为 <b>15</b>：A-C(1)、D-F(2)、B-E(3)、C-F(4)、B-C(5)（Kruskal）；Prim 从 A 出发得到的是同一棵 MST（可能因平权边选法略有差异）。</div>
+
+          <div class="lab">
+            <div class="lab-head">交互：Prim 逐步演示（从 A 开始） <span class="tag">lowcost / parent 表同步更新</span></div>
+            <div class="controls">
+              <button class="btn" id="primPrev">上一步</button>
+              <button class="btn primary" id="primNext">下一步</button>
+              <button class="btn warm" id="primAuto">自动播放</button>
+              <button class="btn ghost" id="primReset">重置</button>
+              <span class="chip" id="primInfo">步骤 1 / 1</span>
+              <span class="chip">累计权值：<b id="primTotal">0</b></span>
+            </div>
+            <div class="viz"><svg id="primSvg" viewBox="0 0 680 420" width="680" height="420"></svg></div>
+            <div class="table-wrap"><table class="tbl-compact" id="primTable"></table></div>
+            <div class="log" id="primLog"></div>
+          </div>
+
+          <div class="lab">
+            <div class="lab-head">交互：Kruskal 逐步演示 <span class="tag">边排序 + 并查集判环</span></div>
+            <div class="controls">
+              <button class="btn" id="kruskalPrev">上一步</button>
+              <button class="btn primary" id="kruskalNext">下一步</button>
+              <button class="btn warm" id="kruskalAuto">自动播放</button>
+              <button class="btn ghost" id="kruskalReset">重置</button>
+              <span class="chip" id="kruskalInfo">步骤 1 / 1</span>
+              <span class="chip">累计权值：<b id="kruskalTotal">0</b></span>
+            </div>
+            <div class="viz"><svg id="kruskalSvg" viewBox="0 0 680 420" width="680" height="420"></svg></div>
+            <div class="table-wrap"><table class="tbl-compact" id="kruskalTable"></table></div>
+            <div class="log" id="kruskalLog"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 5 ============ -->
+      <section id="shortest">
+        <h2>5. 最短路径：Dijkstra 与 Floyd</h2>
+        <div class="card">
+          <div class="grid2">
+            <div class="proto-card"><h4>Dijkstra（单源最短路径）</h4>
+              <ul class="small">
+                <li>贪心：维护 dist[] 和已确定集合 S；每次从 V−S 中选 dist 最小的顶点 u 加入 S，然后用 u 去松弛它的邻接点。</li>
+                <li>要求：<strong>边权不能为负</strong>（贪心一旦确定不再修改；负权会破坏这一性质）。</li>
+                <li>时间：邻接矩阵 O(n²)；邻接表+小根堆 O((n+e)log n)。空间 O(n)（+ 图存储）。</li>
+                <li>求的是从<strong>一个源点</strong>到其余各点的最短路径；路径记录用 prev[] 数组回溯。</li>
+              </ul>
+            </div>
+            <div class="proto-card"><h4>Floyd（各顶点对最短路径）</h4>
+              <ul class="small">
+                <li>动态规划：设 D<sup>(k)</sup>[i][j] 为只允许经过编号 1..k 的顶点作中间点时 i 到 j 的最短路径。</li>
+                <li>递推：<code>D<sup>(k)</sup>[i][j] = min(D<sup>(k-1)</sup>[i][j], D<sup>(k-1)</sup>[i][k] + D<sup>(k-1)</sup>[k][j])</code>。</li>
+                <li>三重循环 k（中间点）→ i（起点）→ j（终点），<strong>k 必须在最外层</strong>（408 常考循环顺序）。</li>
+                <li>时间 <b>O(n³)</b>，空间 O(n²)（D 矩阵，可原地更新）。允许负权边，但不允许<strong>负权回路</strong>。</li>
+              </ul>
+            </div>
+          </div>
+          <div class="note blue">BFS 也可求最短路径，但仅限<strong>无权图</strong>（或所有边权相等），求的是边数最少。Dijkstra 是单源带权，Floyd 是多源带权。</div>
+
+          <div class="lab">
+            <div class="lab-head">交互：Dijkstra 逐步演示（源点 A） <span class="tag">dist / prev 表 + 路径高亮</span></div>
+            <div class="controls">
+              <label>查看 A 到 <select id="dijTarget"><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E" selected>E</option><option value="F">F</option></select> 的最短路径</label>
+              <button class="btn" id="dijkPrev">上一步</button>
+              <button class="btn primary" id="dijkNext">下一步</button>
+              <button class="btn warm" id="dijkAuto">自动播放</button>
+              <button class="btn ghost" id="dijkReset">重置</button>
+              <span class="chip" id="dijkInfo">步骤 1 / 1</span>
+            </div>
+            <div class="viz"><svg id="dijkSvg" viewBox="0 0 680 420" width="680" height="420"></svg></div>
+            <div class="readout"><span class="chip">当前路径：<b id="dijPath">-</b></span></div>
+            <div class="table-wrap"><table class="tbl-compact" id="dijkTable"></table></div>
+            <div class="log" id="dijkLog"></div>
+          </div>
+
+          <div class="lab">
+            <div class="lab-head">交互：Floyd 逐步演示 <span class="tag">依次加入中间点 A→B→C→D→E→F</span></div>
+            <div class="controls">
+              <button class="btn" id="floydPrev">上一步</button>
+              <button class="btn primary" id="floydNext">下一步</button>
+              <button class="btn warm" id="floydAuto">自动播放</button>
+              <button class="btn ghost" id="floydReset">重置</button>
+              <span class="chip" id="floydInfo">步骤 1 / 1</span>
+            </div>
+            <div class="table-wrap" id="floydTable"></div>
+            <div class="log" id="floydLog"></div>
+            <p class="small">递推公式：<span class="mono">D[i][j] = min( D[i][j], D[i][k] + D[k][j] )</span>，D 初始为邻接矩阵（对角线 0、无直连边 ∞）。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 6 ============ -->
+      <section id="topo">
+        <h2>6. 拓扑排序与关键路径</h2>
+        <div class="card">
+          <h3>6.1 AOV 网与拓扑排序</h3>
+          <p><strong>AOV 网</strong>：用顶点表示活动、有向边表示活动之间的先后关系（前驱/后继），边无权。拓扑排序：把 AOV 网的所有顶点排成一个线性序列，使每条有向边 (u,v) 中 u 都排在 v 前面。</p>
+          <ul>
+            <li>方法：反复选择<strong>入度为 0</strong> 的顶点输出，并删除它的所有出边（邻接点入度减 1），再重复；若最后还有顶点没输出，说明图中有环。</li>
+            <li>拓扑序列不唯一（同时有多个入度 0 的顶点时顺序任意）；若拓扑序列唯一，则图中存在经过所有顶点的链。</li>
+            <li>用邻接表+队列实现时间 O(n+e)；用邻接矩阵实现 O(n²)。空间 O(n)。</li>
+          </ul>
+
+          <div class="lab">
+            <div class="lab-head">交互：拓扑排序逐步演示 <span class="tag">入度表 + 队列</span></div>
+            <p class="small">示例 AOV 网：v1→v2、v1→v3、v2→v4、v3→v4、v3→v5、v4→v6、v5→v6。</p>
+            <div class="controls">
+              <button class="btn" id="topoPrev">上一步</button>
+              <button class="btn primary" id="topoNext">下一步</button>
+              <button class="btn warm" id="topoAuto">自动播放</button>
+              <button class="btn ghost" id="topoReset">重置</button>
+              <span class="chip" id="topoInfo">步骤 1 / 1</span>
+            </div>
+            <div class="viz"><svg id="topoSvg" viewBox="0 0 680 420" width="680" height="420"></svg></div>
+            <div class="table-wrap"><table class="tbl-compact" id="topoTable"></table></div>
+            <div class="cells" id="topoOrder" style="min-height:38px"></div>
+            <div class="log" id="topoLog"></div>
+          </div>
+
+          <h3>6.2 AOE 网与关键路径</h3>
+          <p><strong>AOE 网</strong>：用顶点表示<strong>事件</strong>、有向边表示<strong>活动</strong>，边权表示活动持续时间。整个工程的完成时间 = 从源点到汇点的最长路径长度；这条最长路径就是<strong>关键路径</strong>，其上的活动是<strong>关键活动</strong>（最早开始时间 = 最迟开始时间）。</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>量</th><th>含义</th><th>计算</th></tr></thead>
+            <tbody>
+              <tr><td>ve(k)</td><td>事件 k 的最早发生时间</td><td>从源点按拓扑序正向递推：ve(源)=0，vee(k)=max{ve(j)+w(j,k)}</td></tr>
+              <tr><td>vl(k)</td><td>事件 k 的最迟发生时间</td><td>从汇点按逆拓扑序反向递推：vl(汇)=ve(汇)，vl(j)=min{vl(k)−w(j,k)}</td></tr>
+              <tr><td>e(i)</td><td>活动 i（边 j→k）最早开始时间</td><td>e(i) = ve(j)</td></tr>
+              <tr><td>l(i)</td><td>活动 i 最迟开始时间</td><td>l(i) = vl(k) − w(j,k)</td></tr>
+              <tr><td>d(i)</td><td>活动 i 的时间余量</td><td>d(i) = l(i) − e(i)；d(i)=0 的活动为关键活动</td></tr>
+            </tbody>
+          </table></div>
+          <div class="note">关键路径 = 从源点到汇点的最长路径；关键活动 = ve 与 vl 相等的活动所在边（d=0）。缩短关键活动可以缩短工期，但若出现多条关键路径，必须同时缩短所有关键路径上的活动。关键路径可能不唯一。</div>
+
+          <div class="lab">
+            <div class="lab-head">关键路径示例：v1→v2→v5→v6，工期 9 <span class="tag">点按钮标红</span></div>
+            <p class="small">活动：a1:v1→v2(3)、a2:v1→v3(2)、a3:v2→v4(2)、a4:v3→v4(4)、a5:v2→v5(3)、a6:v4→v6(2)、a7:v5→v6(3)。</p>
+            <div class="viz"><svg id="aoeSvg" viewBox="0 0 680 420" width="680" height="420"></svg></div>
+            <div class="controls"><button class="btn danger" id="aoeBtn">标出关键活动</button></div>
+            <div class="grid2">
+              <div class="table-wrap"><table class="tbl-compact">
+                <thead><tr><th>事件</th><th>v1</th><th>v2</th><th>v3</th><th>v4</th><th>v5</th><th>v6</th></tr></thead>
+                <tbody>
+                  <tr><td>ve</td><td>0</td><td>3</td><td>2</td><td>6</td><td>6</td><td>9</td></tr>
+                  <tr><td>vl</td><td>0</td><td>3</td><td>3</td><td>7</td><td>6</td><td>9</td></tr>
+                </tbody>
+              </table></div>
+              <div class="table-wrap"><table class="tbl-compact">
+                <thead><tr><th>活动</th><th>边</th><th>e</th><th>l</th><th>d</th><th>关键?</th></tr></thead>
+                <tbody>
+                  <tr><td>a1</td><td>v1→v2</td><td>0</td><td>0</td><td>0</td><td><span class="badge b-red">是</span></td></tr>
+                  <tr><td>a2</td><td>v1→v3</td><td>0</td><td>1</td><td>1</td><td>否</td></tr>
+                  <tr><td>a3</td><td>v2→v4</td><td>3</td><td>5</td><td>2</td><td>否</td></tr>
+                  <tr><td>a4</td><td>v3→v4</td><td>2</td><td>3</td><td>1</td><td>否</td></tr>
+                  <tr><td>a5</td><td>v2→v5</td><td>3</td><td>3</td><td>0</td><td><span class="badge b-red">是</span></td></tr>
+                  <tr><td>a6</td><td>v4→v6</td><td>6</td><td>7</td><td>1</td><td>否</td></tr>
+                  <tr><td>a7</td><td>v5→v6</td><td>6</td><td>6</td><td>0</td><td><span class="badge b-red">是</span></td></tr>
+                </tbody>
+              </table></div>
+            </div>
+            <div class="log" id="aoeLog">先正推 ve，再逆推 vl，再算每个活动的 e、l、d。d=0 就是关键活动。点上面按钮在图上标红关键路径。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 7 ============ -->
+      <section id="complexity">
+        <h2>7. 图算法复杂度总表与真题风格例题</h2>
+        <div class="card">
+          <div class="table-wrap"><table>
+            <thead><tr><th>算法</th><th>邻接矩阵实现</th><th>邻接表 / 其他实现</th><th>空间</th><th>适用条件 / 备注</th></tr></thead>
+            <tbody>
+              <tr><td>BFS</td><td>O(n²)</td><td>O(n+e)</td><td>O(n)</td><td>无权图最短路径（边数最少）；需队列</td></tr>
+              <tr><td>DFS</td><td>O(n²)</td><td>O(n+e)</td><td>O(n)</td><td>递归栈最坏 O(n)；DFS 生成树不唯一</td></tr>
+              <tr><td>Prim</td><td>O(n²)</td><td>堆优化 O(e log n)</td><td>O(n)</td><td>稠密图；无向连通网；MST 可能不唯一</td></tr>
+              <tr><td>Kruskal</td><td>—（按边集）</td><td>O(e log e)（排序）</td><td>O(n+e)</td><td>稀疏图；并查集判环</td></tr>
+              <tr><td>Dijkstra</td><td>O(n²)</td><td>堆优化 O((n+e) log n)</td><td>O(n)</td><td>单源；<b>不能有负权边</b>；贪心</td></tr>
+              <tr><td>Floyd</td><td>O(n³)</td><td>O(n³)</td><td>O(n²)</td><td>多源；可有负权边，<b>不能有负权回路</b>；DP</td></tr>
+              <tr><td>拓扑排序</td><td>O(n²)</td><td>O(n+e)</td><td>O(n)</td><td>AOV 网；有环则无拓扑序列</td></tr>
+              <tr><td>关键路径</td><td>O(n²)</td><td>O(n+e)</td><td>O(n)</td><td>基于拓扑序正推 ve、逆推 vl</td></tr>
+              <tr><td>存储结构</td><td>邻接矩阵 O(n²)</td><td>邻接表/十字链表/多重表 O(n+e)</td><td>—</td><td>无向邻接表边结点 2e；有向邻接表 e</td></tr>
+            </tbody>
+          </table></div>
+
+          <details class="fold"><summary>真题风格例题 1：同一张图的 DFT/BFS 序列与存储结构</summary><div class="fold-body">
+            <p>无向连通图有 6 个顶点、10 条边，用邻接矩阵存储。从 A 出发做 BFS，时间复杂度是多少？若改用邻接表呢？</p>
+            <p><b>答</b>：邻接矩阵 O(n²)=O(36)=O(6²)，与边数无关；邻接表 O(n+e)=O(6+10)=O(16)，每个顶点和每条边（无向边被扫描两次）都被常数次访问。此题数据小，但 408 选择题常直接给 n、e 问复杂度。</p>
+          </div></details>
+          <details class="fold"><summary>真题风格例题 2：Dijkstra 手算（源点 A）</summary><div class="fold-body">
+            <p>在本页图 G 上从 A 出发，dist 与 prev 的变化：</p>
+            <div class="table-wrap"><table class="tbl-compact">
+              <thead><tr><th>已确定集合 S</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th></tr></thead>
+              <tbody>
+                <tr><td>初始 {A}</td><td>0</td><td>6</td><td>1</td><td>5</td><td>∞</td><td>∞</td></tr>
+                <tr><td>加入 C</td><td>0</td><td>6</td><td>1</td><td>5</td><td>7</td><td>5</td></tr>
+                <tr><td>加入 D</td><td>0</td><td>6</td><td>1</td><td>5</td><td>7</td><td>5</td></tr>
+                <tr><td>加入 F</td><td>0</td><td>6</td><td>1</td><td>5</td><td>7</td><td>5</td></tr>
+                <tr><td>加入 B</td><td>0</td><td>6</td><td>1</td><td>5</td><td>7</td><td>5</td></tr>
+              </tbody>
+            </table></div>
+            <p>最终 dist：A=0、B=6（A→C→B）、C=1、D=5（A→D）、E=7（A→C→E）、F=5（A→C→F）。注意 D 与 F 的 dist 都是 5，按顶点顺序先选 D 再选 F；如果同学先选 F，后续表会略有不同但最终 dist 一样。</p>
+          </div></details>
+          <details class="fold"><summary>真题风格例题 3：Floyd 循环顺序</summary><div class="fold-body">
+            <p>Floyd 算法三重循环的正确顺序是？如果把 i 放在最外层而 k 在内层，会发生什么？</p>
+            <p><b>答</b>：必须是 <code>for k … for i … for j …</code>，k 表示“允许经过的中间点集合”，每一轮 k 依赖上一轮 k-1 的结果。把 k 放内层会变成反复用未完成的状态，可能得到错误的最短路。用二维数组原地更新是安全的：当 i=k 或 j=k 时，D[i][k]、D[k][j] 在本轮不会改变（D[k][k]=0），所以不会污染本轮结果。</p>
+          </div></details>
+          <details class="fold"><summary>真题风格例题 4：关键路径与缩短工期</summary><div class="fold-body">
+            <p>上例关键路径为 v1→v2→v5→v6，长度 9。若想缩短总工期，应该缩短哪条活动？把 a1 从 3 缩短到 2，工期能变成 8 吗？</p>
+            <p><b>答</b>：理论上缩短关键活动 a1 可能缩短工期。但 a1 缩短为 2 后，路径 v1→v3→v4→v6 的长度是 2+4+2=8，而 v1→v2→v5→v6 变成 8，此时出现两条关键路径（长度都是 8），工期变 8；再想缩短就必须同时缩短两条关键路径上的活动。若只缩短非关键活动 a2，则工期不变。</p>
+          </div></details>
+
+          <h3>自测</h3>
+          <div class="quiz" data-answer="C">
+            <div class="q">1. 用邻接表存储无向图（n 个顶点、e 条边），边表结点的总数为？</div>
+            <div class="opts"><button class="opt" data-k="A">A. e</button><button class="opt" data-k="B">B. n</button><button class="opt" data-k="C">C. 2e</button><button class="opt" data-k="D">D. n+e</button></div>
+            <div class="explain">无向图每条边在两个顶点的链表中各占一个结点，共 2e；有向图邻接表只存出边，共 e。</div>
+          </div>
+          <div class="quiz" data-answer="B">
+            <div class="q">2. 具有 n 个顶点（n≥2）的有向强连通图至少有多少条边？</div>
+            <div class="opts"><button class="opt" data-k="A">A. n-1</button><button class="opt" data-k="B">B. n</button><button class="opt" data-k="C">C. n(n-1)/2</button><button class="opt" data-k="D">D. n(n-1)</button></div>
+            <div class="explain">n 个顶点构成一个有向环即可强连通，边数 n。n-1 是无向连通图/有向弱连通的下界，强连通最少 n。</div>
+          </div>
+          <div class="quiz" data-answer="A">
+            <div class="q">3. 使用邻接矩阵存储图，BFS 的时间复杂度是？</div>
+            <div class="opts"><button class="opt" data-k="A">A. O(n²)</button><button class="opt" data-k="B">B. O(n+e)</button><button class="opt" data-k="C">C. O(e)</button><button class="opt" data-k="D">D. O(n log n)</button></div>
+            <div class="explain">邻接矩阵每个顶点出队后都要扫描整行 n 个位置，共 n×n=O(n²)；邻接表才是 O(n+e)。</div>
+          </div>
+          <div class="quiz" data-answer="D">
+            <div class="q">4. 关于 Dijkstra 算法，下列说法正确的是？</div>
+            <div class="opts"><button class="opt" data-k="A">A. 可以求所有顶点对之间的最短路径</button><button class="opt" data-k="B">B. 可以处理带负权边的图</button><button class="opt" data-k="C">C. 时间复杂度一定是 O(n³)</button><button class="opt" data-k="D">D. 每次从未确定的顶点中选择 dist 最小的顶点加入已确定集合</button></div>
+            <div class="explain">Dijkstra 是单源最短路径，不能有负权边，矩阵实现 O(n²)、堆优化 O((n+e)log n)。</div>
+          </div>
+          <div class="quiz" data-answer="B">
+            <div class="q">5. 关键路径是 AOE 网中？</div>
+            <div class="opts"><button class="opt" data-k="A">A. 从源点到汇点的最短路径</button><button class="opt" data-k="B">B. 从源点到汇点的最长路径</button><button class="opt" data-k="C">C. 边数最多的路径</button><button class="opt" data-k="D">D. 权值最小的路径</button></div>
+            <div class="explain">工期由最长路径决定；关键活动的时间余量 d=l−e=0。</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<footer id="sitefoot"></footer>
+<script src="assets/common.js"></script>
+<script>
+const { $, $$, svgEl } = Site;
+const logTo = (el, msg) => { const d = $(el); d.textContent += '\n' + msg; d.scrollTop = d.scrollHeight; };
+
+/* ===== 本章思维导图 ===== */
+Site.chapterMap($('#chapterMap'), {
+  t: '图',
+  d: '图这一章的大题集中在存储结构、遍历、最小生成树、最短路径与关键路径，手算流程必须熟练。',
+  c: [
+    { t: '概念与存储', href: 'ds-graph.html#storage', d: '图的基本概念、度与边数关系，四种存储结构的选型与空间复杂度。', c: [
+      { t: '基本概念', d: '完全图边数、连通图至少 n-1 条边、强连通至少 n 条边、生成树与网。', href: 'ds-graph.html#concepts' },
+      { t: '矩阵与邻接表', d: '邻接矩阵 O(n²) 空间、判边 O(1)；邻接表 O(n+e)、无向图边结点 2e、有向图 e。', href: 'ds-graph.html#storage' },
+      { t: '十字链表与多重表', d: '十字链表一条弧挂入边与出边两条链；邻接多重表每条无向边只存一个结点。', href: 'ds-graph.html#storage' }
+    ] },
+    { t: '图的遍历', href: 'ds-graph.html#traversal', d: 'BFS 用队列、DFS 用递归栈；邻接矩阵 O(n²)，邻接表 O(n+e)。', c: [
+      { t: 'BFS 广度优先', d: '逐层扩展；无权图单源最短路径（边数最少）；生成 BFS 生成树。', href: 'ds-graph.html#traversal' },
+      { t: 'DFS 深度优先', d: '尽可能深地搜索；可求连通分量、判环（递归栈）；序列不唯一。', href: 'ds-graph.html#traversal' }
+    ] },
+    { t: '最小生成树', href: 'ds-graph.html#mst', d: 'Prim 加点法 O(n²)，适合稠密图；Kruskal 加边法 O(e log e)，适合稀疏图。', c: [
+      { t: 'Prim 算法', d: '维护 lowcost/parent；每次选连接树与非树的最小边；从任一顶点出发。', href: 'ds-graph.html#mst' },
+      { t: 'Kruskal 算法', d: '边按权排序，用并查集判环；权值互异时 MST 唯一。', href: 'ds-graph.html#mst' }
+    ] },
+    { t: '最短路径', href: 'ds-graph.html#shortest', d: 'Dijkstra 单源 O(n²)、不能有负权边；Floyd 多源 O(n³)、不能有负权回路。', c: [
+      { t: 'Dijkstra', d: '每轮选 dist 最小的未确定顶点加入 S，再松弛邻边；prev 回溯路径。', href: 'ds-graph.html#shortest' },
+      { t: 'Floyd', d: 'DP：D[i][j]=min(D[i][j],D[i][k]+D[k][j])，三重循环 k 必须在最外层。', href: 'ds-graph.html#shortest' }
+    ] },
+    { t: '拓扑与关键路径', href: 'ds-graph.html#topo', d: 'AOV 网拓扑排序；AOE 网求 ve、vl、e、l、d，d=0 为关键活动。', c: [
+      { t: '拓扑排序', d: '反复输出入度为 0 的顶点并删出边；剩余顶点说明有环；序列可能不唯一。', href: 'ds-graph.html#topo' },
+      { t: '关键路径', d: '工期 = 从源点到汇点的最长路径；缩短关键活动才可能缩短工期。', href: 'ds-graph.html#topo' }
+    ] }
+  ]
+}, $('#chapterMapDetail'));
+
+/* ============ 通用步进器 ============ */
+function Stepper(prefix, delay) {
+  const el = id => document.getElementById(prefix + id);
+  const prev = el('Prev'), next = el('Next'), auto = el('Auto'), reset = el('Reset'), info = el('Info');
+  let steps = [], render = null, idx = 0, timer = null, d = delay || 700;
+  const stop = () => { if (timer) { clearInterval(timer); timer = null; } };
+  const show = k => {
+    if (!steps.length || !render) return;
+    idx = Math.max(0, Math.min(steps.length - 1, k));
+    render(steps[idx], idx);
+    info.textContent = `步骤 ${idx + 1} / ${steps.length}`;
+  };
+  prev.onclick = () => { stop(); show(idx - 1); };
+  next.onclick = () => { stop(); show(idx + 1); };
+  auto.onclick = () => {
+    if (timer) { stop(); return; }
+    if (idx >= steps.length - 1) show(0);
+    timer = setInterval(() => { if (idx >= steps.length - 1) { stop(); return; } show(idx + 1); }, d);
+  };
+  reset.onclick = () => { stop(); show(0); };
+  return {
+    set(list, fn, newDelay) { stop(); steps = list; render = fn; if (newDelay) d = newDelay; show(0); },
+    refresh() { stop(); show(idx); },
+    stop
+  };
+}
+
+/* ============ 图 G 数据 ============ */
+const GV = ['A', 'B', 'C', 'D', 'E', 'F'];
+const GEDGES = [['A', 'B', 6], ['A', 'C', 1], ['A', 'D', 5], ['B', 'C', 5], ['B', 'E', 3], ['C', 'D', 5], ['C', 'E', 6], ['C', 'F', 4], ['D', 'F', 2], ['E', 'F', 6]];
+const GPOS = { A: [340, 40], B: [560, 140], C: [540, 310], D: [340, 380], E: [120, 310], F: [150, 140] };
+const ekey = (u, v) => [u, v].sort().join('-');
+const GW = {}; GEDGES.forEach(([u, v, w]) => GW[ekey(u, v)] = w);
+const GADJ = {};
+GV.forEach(v => GADJ[v] = []);
+GEDGES.forEach(([u, v, w]) => { GADJ[u].push([v, w]); GADJ[v].push([u, w]); });
+GV.forEach(v => GADJ[v].sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+
+function drawGraphG(svgId, opt = {}) {
+  const svg = $(svgId); if (!svg) return;
+  svg.innerHTML = '';
+  const W = 680, H = 420;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
+  const treeEdges = opt.treeEdges || new Set(), accepted = opt.accepted || new Set(), rejected = opt.rejected || new Set(), pathEdges = opt.pathEdges || new Set();
+  for (const [u, v, w] of GEDGES) {
+    const key = ekey(u, v); const [x1, y1] = GPOS[u], [x2, y2] = GPOS[v];
+    let color = 'var(--line)', width = 2, dash = null;
+    if (rejected.has(key)) { color = 'var(--muted)'; dash = '5 5'; width = 1.5; }
+    if (treeEdges.has(key) || accepted.has(key)) { color = 'var(--green)'; width = 3.5; }
+    if (pathEdges.has(key)) { color = 'var(--red)'; width = 3.5; }
+    if (opt.currentEdge === key) { color = 'var(--accent2)'; width = 4.5; }
+    const attrs = { x1, y1, x2, y2, stroke: color, 'stroke-width': width };
+    if (dash) attrs['stroke-dasharray'] = dash;
+    svg.appendChild(svgEl('line', attrs));
+  }
+  for (const [u, v, w] of GEDGES) {
+    const [x1, y1] = GPOS[u], [x2, y2] = GPOS[v];
+    svg.appendChild(svgEl('text', {
+      x: (x1 + x2) / 2, y: (y1 + y2) / 2 + 4, 'text-anchor': 'middle', 'font-size': 12,
+      fill: 'var(--accent2)', 'paint-order': 'stroke', stroke: 'var(--bg)', 'stroke-width': 3
+    }, String(w)));
+  }
+  for (const v of GV) {
+    const [x, y] = GPOS[v];
+    const isV = opt.visited && opt.visited.has(v), isC = opt.cur === v;
+    svg.appendChild(svgEl('circle', {
+      cx: x, cy: y, r: 20,
+      fill: isC ? 'rgba(251,191,36,.35)' : isV ? 'rgba(52,211,153,.25)' : 'var(--panel2)',
+      stroke: isC ? 'var(--accent2)' : isV ? 'var(--green)' : 'var(--accent)', 'stroke-width': 2
+    }));
+    svg.appendChild(svgEl('text', { x, y: y + 5, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: 'var(--text)' }, v));
+    if (opt.dist) {
+      const d = opt.dist[v];
+      svg.appendChild(svgEl('text', {
+        x, y: y + 36, 'text-anchor': 'middle', 'font-size': 11, fill: 'var(--accent2)',
+        'paint-order': 'stroke', stroke: 'var(--bg)', 'stroke-width': 3
+      }, 'd=' + (d === Infinity ? '∞' : d)));
+    }
+  }
+}
+
+function drawArrow(svg, x1, y1, x2, y2, color, width) {
+  const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
+  const sx = x1 + ux * 20, sy = y1 + uy * 20, ex = x2 - ux * 22, ey = y2 - uy * 22;
+  svg.appendChild(svgEl('line', { x1: sx, y1: sy, x2: ex, y2: ey, stroke: color, 'stroke-width': width }));
+  const bx = ex - ux * 10, by = ey - uy * 10, px = -uy, py = ux;
+  svg.appendChild(svgEl('polygon', { points: `${ex},${ey} ${bx + px * 5},${by + py * 5} ${bx - px * 5},${by - py * 5}`, fill: color }));
+}
+function drawDirectedGraph(svgId, pos, edges, opt = {}) {
+  const svg = $(svgId); if (!svg) return;
+  svg.innerHTML = '';
+  const W = 680, H = 420;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
+  for (const e of edges) {
+    const [x1, y1] = pos[e.u], [x2, y2] = pos[e.v];
+    const hl = (opt.hlKeys && opt.hlKeys.has(e.u + '-' + e.v)) || (opt.hlIds && opt.hlIds.has(e.label));
+    const color = hl ? 'var(--red)' : 'var(--line)';
+    drawArrow(svg, x1, y1, x2, y2, color, hl ? 3.5 : 2);
+    if (e.label || e.w !== undefined) {
+      const attrs = {
+        x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 6, 'text-anchor': 'middle', 'font-size': 12,
+        fill: hl ? 'var(--red)' : 'var(--accent2)', 'paint-order': 'stroke', stroke: 'var(--bg)', 'stroke-width': 3,
+        style: 'cursor:pointer'
+      };
+      if (e.label) attrs['data-id'] = e.label;
+      svg.appendChild(svgEl('text', attrs, (e.label || '') + (e.w !== undefined ? `(${e.w})` : '')));
+    }
+  }
+  for (const name of Object.keys(pos)) {
+    const [x, y] = pos[name];
+    const isV = opt.visited && opt.visited.has(name), isC = opt.cur === name;
+    svg.appendChild(svgEl('circle', {
+      cx: x, cy: y, r: 19,
+      fill: isC ? 'rgba(251,191,36,.35)' : isV ? 'rgba(52,211,153,.25)' : 'var(--panel2)',
+      stroke: isC ? 'var(--accent2)' : isV ? 'var(--green)' : 'var(--accent)', 'stroke-width': 2
+    }));
+    svg.appendChild(svgEl('text', { x, y: y + 5, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700, fill: 'var(--text)' }, name));
+  }
+}
+
+/* ============ 邻接矩阵 / 邻接表 交互 ============ */
+function renderStore() {
+  let h = '<table><thead><tr><th></th>' + GV.map(v => `<th>${v}</th>`).join('') + '</tr></thead><tbody>';
+  for (const u of GV) {
+    h += `<tr><th>${u}</th>`;
+    for (const v of GV) {
+      let val, key = '';
+      if (u === v) val = '0';
+      else { key = ekey(u, v); val = GW[key] === undefined ? '∞' : GW[key]; }
+      h += `<td class="mono" ${key && GW[key] !== undefined ? `data-ledge="${key}" style="text-align:center;cursor:pointer"` : 'style="text-align:center;color:var(--muted)"'}>${val}</td>`;
+    }
+    h += '</tr>';
+  }
+  h += '</tbody></table>';
+  $('#matrixBox').innerHTML = h;
+  let lh = '';
+  for (const u of GV) {
+    lh += `<div class="chain"><span class="rowlabel">${u}</span><span class="arrow">→</span>`;
+    for (const [v, w] of GADJ[u]) lh += `<div class="node" data-ledge="${ekey(u, v)}" style="cursor:pointer"><span class="k">${v}</span><span class="p">${w}</span></div><span class="arrow">→</span>`;
+    lh += '<span class="arrow">∧</span></div>';
+  }
+  $('#adjListBox').innerHTML = lh;
+  $('#edgeBtns').innerHTML = GEDGES.map(([u, v, w]) => `<button class="btn sm" data-ledge="${ekey(u, v)}">${u}—${v} (${w})</button>`).join('');
+  document.querySelectorAll('#matrixBox [data-ledge], #adjListBox [data-ledge], #edgeBtns [data-ledge]').forEach(el => el.onclick = () => highlightStore(el.dataset.ledge));
+}
+function highlightStore(key) {
+  document.querySelectorAll('#matrixBox .hl, #adjListBox .hl, #edgeBtns .hl').forEach(e => e.classList.remove('hl'));
+  document.querySelectorAll(`[data-ledge="${key}"]`).forEach(e => e.classList.add('hl'));
+  const [u, v] = key.split('-');
+  $('#storeLog').textContent = `边 ${u}—${v}（权 ${GW[key]}）：邻接矩阵中对称的两个单元 (${u},${v}) 与 (${v},${u}) 同时为 ${GW[key]}；邻接表中 ${u} 的边表和 ${v} 的边表各出现一次（同一条边存了两份，所以总边结点数 2e）。`;
+}
+renderStore();
+
+/* ============ 十字链表 ============ */
+const HPOS = { '1': [130, 90], '2': [490, 80], '3': [520, 330], '4': [200, 350] };
+const ORTH_ARCS = [
+  { id: 'e1', t: '1', h: '2' }, { id: 'e2', t: '1', h: '3' }, { id: 'e3', t: '2', h: '4' },
+  { id: 'e4', t: '3', h: '2' }, { id: 'e5', t: '3', h: '4' }, { id: 'e6', t: '4', h: '1' }
+];
+const ORTH_OUT = { '1': ['e1', 'e2'], '2': ['e3'], '3': ['e4', 'e5'], '4': ['e6'] };
+const ORTH_IN = { '1': ['e6'], '2': ['e1', 'e4'], '3': ['e2'], '4': ['e3', 'e5'] };
+let orthSel = null;
+function renderOrth(hlId) {
+  const arc = hlId ? ORTH_ARCS.find(a => a.id === hlId) : null;
+  drawDirectedGraph('#orthSvg', HPOS, ORTH_ARCS.map(a => ({ u: a.t, v: a.h, label: a.id })),
+    { hlIds: hlId ? new Set([hlId]) : new Set(), visited: arc ? new Set([arc.t, arc.h]) : new Set() });
+  const nodeHtml = id => {
+    const a = ORTH_ARCS.find(x => x.id === id);
+    return `<div class="node ${hlId === id ? 'hl' : ''}" data-arc="${id}" style="cursor:pointer"><span class="k">${id}</span><span class="k">尾${a.t}</span><span class="p">头${a.h}</span></div>`;
+  };
+  let h = '<div class="small" style="margin-top:8px">顶点表（firstout / firstin）→ 出边表（tlink 串起，弧尾相同的弧）：</div>';
+  for (const v of ['1', '2', '3', '4']) {
+    h += `<div class="chain"><span class="rowlabel">v${v}</span><span class="arrow">出:</span>`;
+    for (const id of ORTH_OUT[v]) h += nodeHtml(id) + '<span class="arrow">→</span>';
+    h += '<span class="arrow">∧</span></div>';
+  }
+  h += '<div class="small" style="margin-top:8px">入边表（hlink 串起，弧头相同的弧）：</div>';
+  for (const v of ['1', '2', '3', '4']) {
+    h += `<div class="chain"><span class="rowlabel">v${v}</span><span class="arrow">入:</span>`;
+    for (const id of ORTH_IN[v]) h += nodeHtml(id) + '<span class="arrow">→</span>';
+    h += '<span class="arrow">∧</span></div>';
+  }
+  $('#orthChains').innerHTML = h;
+  $('#orthChains').querySelectorAll('[data-arc]').forEach(el => el.onclick = () => selectOrth(el.dataset.arc));
+  $('#orthSvg').querySelectorAll('[data-id]').forEach(el => el.onclick = () => selectOrth(el.dataset.id));
+  $('#orthLog').textContent = hlId
+    ? `弧 ${hlId}（${arc.t}→${arc.h}）：在十字链表中只存一个弧结点，同时挂在 v${arc.t} 的出边表（按 tlink）和 v${arc.h} 的入边表（按 hlink）上；SVG 中该弧与两处链式结点同步高亮。firstout/firstin 分别是两条链的头。`
+    : '点击弧标签或链式结点：同一弧在出边表、入边表两处同时高亮，说明它在十字链表中只存一个结点、被两条链同时串着。';
+}
+function selectOrth(id) { orthSel = orthSel === id ? null : id; renderOrth(orthSel); }
+renderOrth(null);
+
+/* ============ 邻接多重表 ============ */
+const MLPOS = { A: [110, 100], B: [480, 100], C: [110, 330], D: [480, 330] };
+const MLEDGES = [
+  { id: 'e1', u: 'A', v: 'B' }, { id: 'e2', u: 'A', v: 'C' }, { id: 'e3', u: 'B', v: 'C' },
+  { id: 'e4', u: 'B', v: 'D' }, { id: 'e5', u: 'C', v: 'D' }
+];
+const MLCHAINS = { A: ['e1', 'e2'], B: ['e1', 'e3', 'e4'], C: ['e2', 'e3', 'e5'], D: ['e4', 'e5'] };
+let mlSel = null;
+function drawMultiGraph(hlId) {
+  const svg = $('#multiSvg'); svg.innerHTML = '';
+  const W = 680, H = 420; svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
+  for (const e of MLEDGES) {
+    const [x1, y1] = MLPOS[e.u], [x2, y2] = MLPOS[e.v];
+    const hl = hlId === e.id;
+    svg.appendChild(svgEl('line', { x1, y1, x2, y2, stroke: hl ? 'var(--red)' : 'var(--line)', 'stroke-width': hl ? 4 : 2 }));
+  }
+  for (const e of MLEDGES) {
+    const [x1, y1] = MLPOS[e.u], [x2, y2] = MLPOS[e.v];
+    svg.appendChild(svgEl('text', {
+      x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 5, 'text-anchor': 'middle', 'font-size': 13,
+      fill: hlId === e.id ? 'var(--red)' : 'var(--accent2)', 'paint-order': 'stroke', stroke: 'var(--bg)', 'stroke-width': 3,
+      'data-id': e.id, style: 'cursor:pointer'
+    }, `${e.id} (${e.u},${e.v})`));
+  }
+  for (const name of Object.keys(MLPOS)) {
+    const [x, y] = MLPOS[name];
+    const isHl = hlId && MLEDGES.some(e => e.id === hlId && (e.u === name || e.v === name));
+    svg.appendChild(svgEl('circle', { cx: x, cy: y, r: 19, fill: isHl ? 'rgba(251,191,36,.35)' : 'var(--panel2)', stroke: isHl ? 'var(--accent2)' : 'var(--accent)', 'stroke-width': 2 }));
+    svg.appendChild(svgEl('text', { x, y: y + 5, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700, fill: 'var(--text)' }, name));
+  }
+}
+function renderMulti(hlId) {
+  drawMultiGraph(hlId);
+  const eb = id => MLEDGES.find(x => x.id === id);
+  let h = '<div class="small" style="margin-top:8px">顶点表 → 边链表（每个边结点按 ilink/jlink 挂在两个端点的链上）：</div>';
+  for (const v of ['A', 'B', 'C', 'D']) {
+    h += `<div class="chain"><span class="rowlabel">${v}</span><span class="arrow">firstedge:</span>`;
+    for (const id of MLCHAINS[v]) {
+      const e = eb(id);
+      h += `<div class="node ${hlId === id ? 'hl' : ''}" data-edge="${id}" style="cursor:pointer"><span class="k">${id}</span><span class="k">(${e.u},${e.v})</span></div><span class="arrow">→</span>`;
+    }
+    h += '<span class="arrow">∧</span></div>';
+  }
+  $('#multiChains').innerHTML = h;
+  $('#multiChains').querySelectorAll('[data-edge]').forEach(el => el.onclick = () => selectMulti(el.dataset.edge));
+  $('#multiSvg').querySelectorAll('[data-id]').forEach(el => el.onclick = () => selectMulti(el.dataset.id));
+  if (hlId) {
+    const e = eb(hlId);
+    $('#multiLog').textContent = `边 ${hlId}（${e.u}—${e.v}）：只有一个边结点，ivex=${e.u}、jvex=${e.v}。它同时出现在 ${e.u} 的边表（ilink 链）和 ${e.v} 的边表（jlink 链）中，删除这条边只需改两条链；这就是比无向图邻接表省空间、便于删除的原因。`;
+  } else {
+    $('#multiLog').textContent = '每条边只存一个结点，但在两个端点的边表中各出现一次。点击结点或图上的边编号高亮。';
+  }
+}
+function selectMulti(id) { mlSel = mlSel === id ? null : id; renderMulti(mlSel); }
+renderMulti(null);
+
+/* ============ BFS / DFS ============ */
+function bfsSteps(start) {
+  const visited = new Set([start]), queue = [start], order = [], treeEdges = new Set(), steps = [];
+  steps.push({ visited: new Set(visited), queue: [...queue], stack: null, cur: null, order: [...order], treeEdges: new Set(treeEdges), note: `起点 ${start} 入队。队列（队头→队尾）：[${queue.join(', ')}]` });
+  while (queue.length) {
+    const u = queue.shift(); order.push(u); const found = [];
+    for (const [v] of GADJ[u]) if (!visited.has(v)) { visited.add(v); queue.push(v); treeEdges.add(ekey(u, v)); found.push(v); }
+    steps.push({ visited: new Set(visited), queue: [...queue], stack: null, cur: u, order: [...order], treeEdges: new Set(treeEdges), note: `${u} 出队并访问；新发现并入队的邻接点：${found.length ? found.join('、') : '无'}。当前队列：[${queue.join(', ')}]` });
+  }
+  steps.push({ visited: new Set(visited), queue: [], stack: null, cur: null, order: [...order], treeEdges: new Set(treeEdges), note: `✓ BFS 完成，访问序列：${order.join(' → ')}。BFS 生成树的树边是每条边发现新顶点时的边（无权图中起点到各点的边数最少路径）。` });
+  return steps;
+}
+function dfsSteps(start) {
+  const visited = new Set(), order = [], treeEdges = new Set(), steps = [];
+  function dfs(u, parent, stack) {
+    visited.add(u); order.push(u); if (parent) treeEdges.add(ekey(parent, u));
+    stack.push(u);
+    steps.push({ visited: new Set(visited), stack: [...stack], queue: null, cur: u, order: [...order], treeEdges: new Set(treeEdges), note: `访问 ${u}${parent ? `（从 ${parent} 递归下来）` : '（起点）'}；递归栈（栈底→栈顶）：[${stack.join(', ')}]` });
+    for (const [v] of GADJ[u]) if (!visited.has(v)) dfs(v, u, stack);
+    stack.pop();
+  }
+  dfs(start, null, []);
+  steps.push({ visited: new Set(visited), stack: [], queue: null, cur: null, order: [...order], treeEdges: new Set(treeEdges), note: `✓ DFS 完成，访问序列：${order.join(' → ')}。DFS 序列与邻接点访问顺序有关，所以不唯一。` });
+  return steps;
+}
+function renderTrav(step) {
+  drawGraphG('#travSvg', { visited: step.visited, cur: step.cur, treeEdges: step.treeEdges });
+  $('#travOrder').innerHTML = step.order.map(v => `<div class="cell filled">${v}</div>`).join('');
+  const frontier = step.queue || step.stack || [];
+  const label = step.queue ? '队列（队头→队尾）：' : '递归栈（栈底→栈顶）：';
+  $('#travFrontier').innerHTML = `<span class="small">${label}</span>` + (frontier.length ? frontier.map(v => `<div class="cell hl">${v}</div>`).join('') : '<span class="small">（空）</span>');
+  $('#travLog').textContent = step.note;
+}
+const travStepper = Stepper('trav', 650);
+$('#bfsBtn').onclick = () => travStepper.set(bfsSteps($('#travStart').value), renderTrav);
+$('#dfsBtn').onclick = () => travStepper.set(dfsSteps($('#travStart').value), renderTrav);
+travStepper.set(bfsSteps('A'), renderTrav);
+
+/* ============ Prim ============ */
+function primSteps(start) {
+  const inTree = new Set([start]), low = {}, par = {}, steps = [];
+  GV.forEach(v => { low[v] = Infinity; par[v] = null; });
+  low[start] = 0;
+  for (const [v, w] of GADJ[start]) { low[v] = w; par[v] = start; }
+  const treeEdges = new Set(); let total = 0;
+  const snap = (cur, note, pickedEdge) => steps.push({ inTree: new Set(inTree), low: { ...low }, par: { ...par }, treeEdges: new Set(treeEdges), cur, note, total, pickedEdge: pickedEdge || null });
+  snap(null, `初始化：从 ${start} 出发，low[${start}]=0；其余顶点的 lowcost 是它到 ${start} 的直连边权（无直连为 ∞），parent 记录对应的树中端点。`);
+  while (inTree.size < GV.length) {
+    let u = null;
+    for (const v of GV) if (!inTree.has(v) && (u === null || low[v] < low[u])) u = v;
+    if (low[u] === Infinity) { snap(null, '剩余顶点不可达，图不连通，不存在生成树。'); break; }
+    const w = low[u], p = par[u];
+    inTree.add(u); total += w; treeEdges.add(ekey(p, u));
+    for (const [v, ww] of GADJ[u]) if (!inTree.has(v) && ww < low[v]) { low[v] = ww; par[v] = u; }
+    snap(u, `从未选顶点中选 lowcost 最小的 ${u}：加入边 ${p}—${u}（权 ${w}），累计权值 ${total}。再用 ${u} 的邻边更新其他未选点的 lowcost/parent。`, ekey(p, u));
+  }
+  snap(null, `✓ Prim 完成：生成树共 ${GV.length - 1} 条边，总权值 = ${total}。`);
+  return steps;
+}
+function renderPrim(step) {
+  drawGraphG('#primSvg', { visited: step.inTree, cur: step.cur, treeEdges: step.treeEdges, currentEdge: step.pickedEdge });
+  let h = '<thead><tr><th>顶点</th>' + GV.map(v => `<th>${v}</th>`).join('') + '</tr></thead><tbody>';
+  h += '<tr><td>lowcost</td>' + GV.map(v => `<td class="mono" style="text-align:center;${v === step.cur ? 'background:rgba(251,191,36,.22);' : ''}">${step.inTree.has(v) ? '✓' : (step.low[v] === Infinity ? '∞' : step.low[v])}</td>`).join('') + '</tr>';
+  h += '<tr><td>parent</td>' + GV.map(v => `<td class="mono" style="text-align:center">${step.inTree.has(v) ? '-' : (step.par[v] || '-')}</td>`).join('') + '</tr></tbody>';
+  $('#primTable').innerHTML = h;
+  $('#primTotal').textContent = step.total;
+  $('#primLog').textContent = step.note;
+}
+const primStepper = Stepper('prim', 850);
+primStepper.set(primSteps('A'), renderPrim);
+
+/* ============ Kruskal ============ */
+function kruskalSteps() {
+  const parent = {}; GV.forEach(v => parent[v] = v);
+  const find = x => { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; };
+  const sorted = [...GEDGES].sort((a, b) => a[2] - b[2]);
+  const accepted = new Set(), rejected = new Set(), steps = []; let total = 0;
+  steps.push({ accepted: new Set(), rejected: new Set(), current: null, total: 0, sorted, note: `把所有边按权值升序排列：${sorted.map(e => `${e[0]}${e[1]}(${e[2]})`).join('、')}。然后逐条考察，用并查集判断是否会成环。` });
+  for (const [u, v, w] of sorted) {
+    const ru = find(u), rv = find(v), key = ekey(u, v);
+    if (ru !== rv) { parent[ru] = rv; accepted.add(key); total += w; steps.push({ accepted: new Set(accepted), rejected: new Set(rejected), current: key, total, sorted, note: `考察边 ${u}—${v}（权 ${w}）：两端在不同连通分量 → 选中，+${w}，累计 ${total}。` }); }
+    else { rejected.add(key); steps.push({ accepted: new Set(accepted), rejected: new Set(rejected), current: key, total, sorted, note: `考察边 ${u}—${v}（权 ${w}）：两端已经在同一连通分量，选它会成环 → 舍弃。` }); }
+  }
+  steps.push({ accepted: new Set(accepted), rejected: new Set(rejected), current: null, total, sorted, note: `✓ Kruskal 完成：共选 ${accepted.size} 条边，总权值 = ${total}。边权相同可能让 MST 不唯一，但总权值相同。` });
+  return steps;
+}
+function renderKruskal(step) {
+  drawGraphG('#kruskalSvg', { accepted: step.accepted, rejected: step.rejected, currentEdge: step.current });
+  let h = '<thead><tr><th>次序</th><th>边</th><th>权</th><th>状态</th></tr></thead><tbody>';
+  step.sorted.forEach(([u, v, w], i) => {
+    const key = ekey(u, v); const isC = step.current === key;
+    let st, color = '';
+    if (step.accepted.has(key)) { st = '✓ 选中'; color = 'var(--green)'; }
+    else if (step.rejected.has(key)) { st = '✗ 舍弃（成环）'; color = 'var(--muted)'; }
+    else { st = '待考察'; color = 'var(--muted)'; }
+    h += `<tr style="${isC ? 'background:rgba(251,191,36,.15);' : ''}"><td>${i + 1}</td><td class="mono">${u}—${v}</td><td>${w}</td><td style="color:${color}">${st}</td></tr>`;
+  });
+  h += '</tbody>';
+  $('#kruskalTable').innerHTML = h;
+  $('#kruskalTotal').textContent = step.total;
+  $('#kruskalLog').textContent = step.note;
+}
+const kruskalStepper = Stepper('kruskal', 750);
+kruskalStepper.set(kruskalSteps(), renderKruskal);
+
+/* ============ Dijkstra ============ */
+function dijkstraSteps(start) {
+  const dist = {}, prev = {}, doneV = new Set(), steps = [];
+  GV.forEach(v => { dist[v] = Infinity; prev[v] = null; });
+  dist[start] = 0;
+  const snap = (cur, note, updated) => steps.push({ dist: { ...dist }, prev: { ...prev }, done: new Set(doneV), cur, updated: new Set(updated || []), note });
+  snap(null, `初始化：dist[${start}]=0，其余顶点 dist=∞；prev 全部为空。已确定集合 S 为空。`);
+  while (doneV.size < GV.length) {
+    let u = null;
+    for (const v of GV) if (!doneV.has(v) && (u === null || dist[v] < dist[u])) u = v;
+    if (dist[u] === Infinity) { snap(null, '剩余顶点不可达。'); break; }
+    doneV.add(u);
+    const ups = [], upSet = new Set();
+    for (const [v, w] of GADJ[u]) if (!doneV.has(v)) {
+      const nd = dist[u] + w;
+      if (nd < dist[v]) { ups.push(`${v}: ${dist[v] === Infinity ? '∞' : dist[v]} → ${nd}（经 ${u}）`); dist[v] = nd; prev[v] = u; upSet.add(v); }
+    }
+    snap(u, `从 V−S 中选 dist 最小的 ${u}（dist=${dist[u]}）加入已确定集合；松弛邻边：${ups.length ? ups.join('；') : '没有更短的距离可更新'}。`, upSet);
+  }
+  snap(null, `✓ Dijkstra 完成。最终 dist：${GV.map(v => v + '=' + (dist[v] === Infinity ? '∞' : dist[v])).join('、')}。Dijkstra 是贪心：每个顶点一旦加入 S，最短距离就确定，不再修改（所以不能有负权边）。`);
+  return steps;
+}
+function renderDijk(step) {
+  const target = $('#dijTarget').value;
+  let pathEdges = new Set(), pathStr = '尚不可达';
+  if (step.dist[target] !== Infinity) {
+    let cur = target, guard = 0; const arr = [];
+    while (cur && guard++ < 20) { arr.unshift(cur); if (cur === 'A') break; cur = step.prev[cur]; }
+    if (arr[0] === 'A') {
+      pathStr = arr.join(' → ') + `（距离 ${step.dist[target]}）`;
+      for (let i = 0; i < arr.length - 1; i++) pathEdges.add(ekey(arr[i], arr[i + 1]));
+    }
+  }
+  drawGraphG('#dijkSvg', { visited: step.done, cur: step.cur, pathEdges, dist: step.dist });
+  $('#dijPath').textContent = pathStr;
+  let h = '<thead><tr><th>顶点</th>' + GV.map(v => `<th>${v}</th>`).join('') + '</tr></thead><tbody>';
+  h += '<tr><td>dist</td>' + GV.map(v => `<td class="mono" style="text-align:center;${v === step.cur ? 'background:rgba(251,191,36,.22);' : step.updated.has(v) ? 'background:rgba(52,211,153,.16);' : ''}">${step.dist[v] === Infinity ? '∞' : step.dist[v]}</td>`).join('') + '</tr>';
+  h += '<tr><td>prev</td>' + GV.map(v => `<td class="mono" style="text-align:center">${step.prev[v] || '-'}</td>`).join('') + '</tr>';
+  h += '<tr><td>状态</td>' + GV.map(v => `<td class="mono" style="text-align:center;color:${step.done.has(v) ? 'var(--green)' : 'var(--muted)'}">${step.done.has(v) ? '已确定' : '候选'}</td>`).join('') + '</tr></tbody>';
+  $('#dijkTable').innerHTML = h;
+  $('#dijkLog').textContent = step.note;
+}
+const dijkStepper = Stepper('dijk', 850);
+dijkStepper.set(dijkstraSteps('A'), renderDijk);
+$('#dijTarget').onchange = () => dijkStepper.refresh();
+
+/* ============ Floyd ============ */
+function floydSteps() {
+  const n = GV.length, INF = Infinity;
+  let D = GV.map((u, i) => GV.map((v, j) => i === j ? 0 : (GW[ekey(u, v)] === undefined ? INF : GW[ekey(u, v)])));
+  const steps = [];
+  const snap = (k, updated, note) => steps.push({ D: D.map(r => r.slice()), k, updated: new Set(updated), note });
+  snap(-1, [], '初始化 D⁽⁰⁾：邻接矩阵（对角线 0、无直连边 ∞），K 集合为空。');
+  for (let k = 0; k < n; k++) {
+    const nd = D.map(r => r.slice()); const updated = new Set();
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const cand = D[i][k] + D[k][j];
+      if (cand < nd[i][j]) { nd[i][j] = cand; updated.add(i + '-' + j); }
+    }
+    D = nd;
+    const list = [...updated].slice(0, 6).map(s => { const [i, j] = s.split('-').map(Number); return `${GV[i]}→${GV[j]}=${D[i][j]}`; });
+    snap(k, updated, `第 ${k + 1} 轮：以 ${GV[k]} 为中间点，对所有 i、j 计算 D[i][j] = min(D[i][j], D[i][${GV[k]}] + D[${GV[k]}][j])。本轮更新 ${updated.size} 个值${list.length ? '，例如 ' + list.join('、') : ''}。`);
+  }
+  snap(n - 1, [], `✓ Floyd 完成：矩阵中 D[i][j] 即 i 到 j 的最短距离（本图无负权边、无负权回路）。例如 A→E 距离 ${D[0][4]}、A→F 距离 ${D[0][5]}。三重循环 k 必须在最外层。`);
+  return steps;
+}
+function renderFloyd(step) {
+  let h = '<table><thead><tr><th>D</th>' + GV.map((v, i) => `<th style="${i === step.k ? 'color:var(--accent2)' : ''}">${v}</th>`).join('') + '</tr></thead><tbody>';
+  for (let i = 0; i < GV.length; i++) {
+    h += `<tr><th style="${i === step.k ? 'color:var(--accent2)' : ''}">${GV[i]}</th>`;
+    for (let j = 0; j < GV.length; j++) {
+      const up = step.updated.has(i + '-' + j);
+      h += `<td class="mono" style="text-align:center;${up ? 'background:rgba(251,191,36,.24);font-weight:700;' : ''}">${step.D[i][j] === Infinity ? '∞' : step.D[i][j]}</td>`;
+    }
+    h += '</tr>';
+  }
+  h += '</tbody></table>';
+  $('#floydTable').innerHTML = h;
+  $('#floydLog').textContent = step.note;
+}
+const floydStepper = Stepper('floyd', 750);
+floydStepper.set(floydSteps(), renderFloyd);
+
+/* ============ 拓扑排序 ============ */
+const TV = ['v1', 'v2', 'v3', 'v4', 'v5', 'v6'];
+const TARCS = [['v1', 'v2'], ['v1', 'v3'], ['v2', 'v4'], ['v3', 'v4'], ['v3', 'v5'], ['v4', 'v6'], ['v5', 'v6']];
+const TOPO_POS = { v1: [110, 180], v2: [300, 80], v3: [300, 280], v4: [510, 80], v5: [510, 280], v6: [400, 370] };
+function topoSteps() {
+  const indeg = {}; TV.forEach(v => indeg[v] = 0); TARCS.forEach(([u, v]) => indeg[v]++);
+  const q = TV.filter(v => indeg[v] === 0), order = [], removed = new Set(), steps = [];
+  steps.push({ indeg: { ...indeg }, q: [...q], order: [], removed: new Set(), cur: null, note: `初始入度：${TV.map(v => v + '=' + indeg[v]).join('、')}。入度为 0 的顶点入队：${q.join('、')}。` });
+  while (q.length) {
+    const u = q.shift(); removed.add(u); order.push(u); const changed = [];
+    for (const [a, b] of TARCS) if (a === u) { indeg[b]--; if (indeg[b] === 0) { q.push(b); changed.push(b); } }
+    steps.push({ indeg: { ...indeg }, q: [...q], order: [...order], removed: new Set(removed), cur: u, note: `输出 ${u} 并删去它的所有出边；因此入度变为 0 的顶点：${changed.length ? changed.join('、') : '无'}。当前队列：[${q.join(', ')}]。` });
+  }
+  const hasCycle = order.length !== TV.length;
+  steps.push({ indeg: { ...indeg }, q: [], order: [...order], removed: new Set(removed), cur: null, note: hasCycle ? '✗ 仍有顶点未输出：图中存在环，不是 AOV 网，无法完成拓扑排序。' : `✓ 拓扑排序完成：${order.join(' → ')}。若同时有多个入度 0 的点，顺序不同但都是合法拓扑序列。` });
+  return steps;
+}
+function renderTopo(step) {
+  drawDirectedGraph('#topoSvg', TOPO_POS, TARCS.map(([u, v]) => ({ u, v })), { visited: step.removed, cur: step.cur });
+  let h = '<thead><tr><th>顶点</th>' + TV.map(v => `<th>${v}</th>`).join('') + '</tr></thead><tbody><tr><td>入度</td>' +
+    TV.map(v => `<td class="mono" style="text-align:center;${!step.removed.has(v) && step.indeg[v] === 0 ? 'color:var(--accent2);font-weight:700;' : ''}${step.cur === v ? 'background:rgba(251,191,36,.22);' : ''}">${step.removed.has(v) ? '✓' : step.indeg[v]}</td>`).join('') + '</tr></tbody>';
+  $('#topoTable').innerHTML = h;
+  $('#topoOrder').innerHTML = step.order.map(v => `<div class="cell filled">${v}</div>`).join('');
+  $('#topoLog').textContent = step.note;
+}
+const topoStepper = Stepper('topo', 800);
+topoStepper.set(topoSteps(), renderTopo);
+
+/* ============ 关键路径 ============ */
+const AOE_ARCS = [
+  { u: 'v1', v: 'v2', label: 'a1', w: 3 }, { u: 'v1', v: 'v3', label: 'a2', w: 2 },
+  { u: 'v2', v: 'v4', label: 'a3', w: 2 }, { u: 'v3', v: 'v4', label: 'a4', w: 4 },
+  { u: 'v2', v: 'v5', label: 'a5', w: 3 }, { u: 'v4', v: 'v6', label: 'a6', w: 2 },
+  { u: 'v5', v: 'v6', label: 'a7', w: 3 }
+];
+let aoeShow = false;
+function renderAoe() {
+  const keys = aoeShow ? new Set(['v1-v2', 'v2-v5', 'v5-v6']) : new Set();
+  drawDirectedGraph('#aoeSvg', TOPO_POS, AOE_ARCS, { hlKeys: keys, visited: aoeShow ? new Set(['v1', 'v2', 'v5', 'v6']) : new Set() });
+  $('#aoeBtn').textContent = aoeShow ? '取消标红' : '标出关键活动';
+  $('#aoeLog').textContent = aoeShow
+    ? '关键路径已标红：v1 → v2 → v5 → v6（活动 a1、a5、a7），工期 = 3+3+3 = 9。这条路径上每个活动的 d=l−e=0。'
+    : '先正推 ve，再逆推 vl，再算每个活动的 e、l、d（见下方两张表）。d=0 就是关键活动。点上面按钮在图上标红关键路径。';
+}
+$('#aoeBtn').onclick = () => { aoeShow = !aoeShow; renderAoe(); };
+renderAoe();
+</script>
+</body>
+</html>
