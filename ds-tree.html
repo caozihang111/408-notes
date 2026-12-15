@@ -329,13 +329,15 @@
 
           <div class="lab" id="btDemoLab">
             <div class="lab-head">先看动画：4 阶 B 树四个关键操作 <span class="tag">自动播放 · 慢速 · 每一步都有说明</span></div>
-            <p class="hint">按顺序看四个片段：插入导致根分裂 → 插入导致叶分裂、中间关键字上移 → 删除时向兄弟借位 → 删除时合并并降低树高。滚动到这里会自动慢速播放一遍，也可以点「上一步 / 下一步」自己控制。</p>
+            <p class="hint">前四个片段以 4 阶 B 树为例：插入导致根分裂 → 插入导致叶分裂、中间关键字上移 → 删除时向兄弟借位 → 删除时合并并降低树高；最后两个片段是 5 阶 B 树示例。滚动到这里会自动慢速播放一遍，也可以点「上一步 / 下一步」自己控制。</p>
             <div class="controls">
               <label>演示片段 <select id="btDemoSelect">
-                <option value="rootSplit">① 插入 40：根结点分裂</option>
-                <option value="leafSplit">② 插入 11：叶结点分裂，9 上移</option>
-                <option value="deleteBorrow">③ 删除 5：向兄弟借位</option>
-                <option value="deleteMerge">④ 删除 10：合并，树高降低</option>
+                <option value="rootSplit">① 4 阶：插入 40，根分裂</option>
+                <option value="leafSplit">② 4 阶：插入 11，叶分裂、9 上移</option>
+                <option value="deleteBorrow">③ 4 阶：删除 5，向兄弟借位</option>
+                <option value="deleteMerge">④ 4 阶：删除 10，合并降层</option>
+                <option value="rootSplit5">⑤ 5 阶：插入 5，根分裂</option>
+                <option value="leafSplit5">⑥ 5 阶：插入 9，叶分裂、8 上移</option>
               </select></label>
               <button class="btn" id="btDemoPrev">上一步</button>
               <button class="btn" id="btDemoNext">下一步</button>
@@ -364,7 +366,7 @@
               <button class="btn ghost" id="btReset">清空</button>
             </div>
             <div class="viz"><svg id="btSvg" viewBox="0 0 600 160" width="600" height="160"></svg></div>
-            <div class="readout"><span class="chip">结点数：<b id="btNodes">0</b></span><span class="chip">关键字数：<b id="btKeys">0</b></span><span class="chip">树高：<b id="btHeight">0</b></span></div>
+            <div class="readout"><span class="chip">结点数：<b id="btNodes">0</b></span><span class="chip">关键字数：<b id="btKeys">0</b></span><span class="chip">树高：<b id="btHeight">0</b></span><span class="chip">规则检查：<b id="btCheck">—</b></span></div>
             <div class="log" id="btLog">已预置 4 阶 B 树：根 [7, 20]，孩子 [5]、[8, 9, 10]、[30, 40]。先试「查找 8」再试「删除 5」。</div>
           </div>
 
@@ -372,6 +374,13 @@
             <p>插入 10,20,30 后根结点是 <code>[10,20,30]</code>（满，3 个关键字）。插入 40：根变 <code>[10,20,30,40]</code> 溢出，4 个关键字中间取第 2 个 20（⌈m/2⌉=2）上移 → 根 <code>[20]</code>，左孩子 <code>[10]</code>，右孩子 <code>[30,40]</code>。</p>
             <p>插入 5 → 到 <code>[10]</code> 变 <code>[5,10]</code>；插入 7 → <code>[5,7,10]</code>；插入 8 → <code>[5,7,8,10]</code> 溢出，中间关键字 7 上移 → 根 <code>[7,20]</code>，孩子 <code>[5]</code>、<code>[8,10]</code>、<code>[30,40]</code>。插入 9 → <code>[8,9,10]</code>，未溢出。</p>
             <p>最终结构：根 <code>[7,20]</code>；孩子：<code>[5]</code>、<code>[8,9,10]</code>、<code>[30,40]</code>。可在上面交互中逐步验证。</p>
+          </div></details>
+
+          <details class="fold"><summary>图解例：5 阶 B 树插入 10, 20, 30, 40, 5, 7, 8, 9（为什么根是 [8,20]）</summary><div class="fold-body">
+            <p>5 阶 B 树：每个结点最多 4 个关键字、5 个孩子；除根外每个结点至少 ⌈5/2⌉−1 = 2 个关键字。</p>
+            <p>插入 10,20,30,40 → 根 <code>[10,20,30,40]</code>（已满）。插入 5 → 根变 <code>[5,10,20,30,40]</code> 共 5 个关键字，溢出；取中间第 3 个关键字 20 上移 → 根 <code>[20]</code>，左孩子 <code>[5,10]</code>，右孩子 <code>[30,40]</code>。</p>
+            <p>插入 7 → <code>[5,7,10]</code>；插入 8 → <code>[5,7,8,10]</code>（满，4 个关键字）；插入 9 → <code>[5,7,8,9,10]</code> 溢出，取中间第 3 个关键字 8 上移 → 根 <code>[8,20]</code>，孩子 <code>[5,7]</code>、<code>[9,10]</code>、<code>[30,40]</code>。</p>
+            <p>检查：根 2 个关键字、3 个孩子；每个叶孩子 2 个关键字；所有叶子在同一层 → 合法。可在上方「自己操作」里切到 5 阶，右侧“规则检查”会显示 ✓。</p>
           </div></details>
 
           <h3>7.3 B+ 树及其与 B 树的区别</h3>
@@ -855,10 +864,37 @@ function drawBTree(svg, root, opt = {}) {
     }
   }
 }
+function btValidate(root, m) {
+  const minKeys = Math.ceil(m / 2) - 1, errs = []; let leafDepth = null;
+  (function walk(n, d, isRoot) {
+    if (!n) { errs.push('出现空结点'); return; }
+    if (n.keys.length === 0) errs.push('存在空结点');
+    if (n.keys.length > m - 1) errs.push(`结点有 ${n.keys.length} 个关键字 > ${m - 1}`);
+    if (!isRoot && n.keys.length < minKeys) errs.push(`非根结点只有 ${n.keys.length} 个关键字 < ${minKeys}`);
+    for (let i = 1; i < n.keys.length; i++) if (n.keys[i - 1] >= n.keys[i]) errs.push('关键字未递增');
+    if (n.children && n.children.length) {
+      if (n.children.length !== n.keys.length + 1) errs.push('孩子数不等于关键字数 + 1');
+      n.children.forEach(c => walk(c, d + 1, false));
+    } else {
+      if (leafDepth === null) leafDepth = d;
+      else if (leafDepth !== d) errs.push('叶子不在同一层');
+    }
+  })(root, 0, true);
+  return errs;
+}
 function renderBt() {
   drawBTree($('#btSvg'), btRoot, { m: btM, hlSet: btHL });
   const c = btCount(btRoot);
   $('#btNodes').textContent = c.nodes; $('#btKeys').textContent = c.keys; $('#btHeight').textContent = c.h;
+  const check = $('#btCheck');
+  if (check) {
+    if (!btRoot) { check.textContent = '空树'; check.style.color = 'var(--muted)'; }
+    else {
+      const errs = btValidate(btRoot, btM);
+      if (!errs.length) { check.textContent = `✓ 满足 ${btM} 阶 B 树规则`; check.style.color = 'var(--green)'; }
+      else { check.textContent = '✗ ' + errs[0]; check.style.color = 'var(--red)'; }
+    }
+  }
 }
 function btFindPath(key) {
   let cur = btRoot; const path = []; let found = false;
@@ -1000,8 +1036,8 @@ $('#btUpdate').onclick = () => {
   $('#btLog').textContent = `修改 ${oldV} → ${newV}（先删除旧值，再插入新值）：\n` + d.logs.join('\n') + '\n' + i.logs.join('\n');
 };
 $('#btSample').onclick = () => {
-  $('#btM').value = '4'; btLoadSample();
-  $('#btLog').textContent = '已重置 4 阶示例：按 10,20,30,40,5,7,8,9 建立，根 [7, 20]，孩子 [5]、[8, 9, 10]、[30, 40]。';
+  btLoadSample();
+  $('#btLog').textContent = `已重置 ${btM} 阶示例（按 10,20,30,40,5,7,8,9 建立）。规则检查会显示在树上方的“规则检查”里。`;
 };
 $('#btReset').onclick = () => { btRoot = null; btHL = new Set(); renderBt(); $('#btLog').textContent = '已清空 B 树，点击「重置示例」可恢复示例。'; };
 $('#btM').onchange = () => {
@@ -1041,6 +1077,22 @@ const btDemoScenarios = {
       { tree: btN([20], [btN([]), btN([30])]), empty: true, hl: ['30'], note: '删去 10 后左孩子变成空结点。右兄弟 [30] 也只有 1 个关键字，不够借，只能合并。' },
       { tree: btN([20, 30]), hl: ['20,30'], note: '把父关键字 20 与右兄弟 [30] 合并成 [20, 30]，左孩子变成这个新结点；根失去了唯一关键字，唯一孩子 [20, 30] 成为新根，树高由 2 降到 1。' }
     ]
+  },
+  rootSplit5: {
+    m: 5,
+    steps: [
+      { tree: btN([10, 20, 30, 40]), hl: ['10,20,30,40'], note: '5 阶 B 树每个结点最多 4 个关键字。当前根 [10, 20, 30, 40] 已经满了。现在插入 5。' },
+      { tree: btN([5, 10, 20, 30, 40]), danger: ['5,10,20,30,40'], note: '插入 5 后根变成 [5, 10, 20, 30, 40]，共 5 个关键字，超过上限 4，需要分裂。' },
+      { tree: btN([20], [btN([5, 10]), btN([30, 40])]), hl: ['20', '5,10', '30,40'], note: '5 阶 B 树取中间第 3 个关键字 20 提升为新根，左边 [5, 10]、右边 [30, 40] 各 2 个关键字（非根结点至少 ⌈5/2⌉−1 = 2 个），合法。' }
+    ]
+  },
+  leafSplit5: {
+    m: 5,
+    steps: [
+      { tree: btN([20], [btN([5, 7, 8, 10]), btN([30, 40])]), hl: ['5,7,8,10'], note: '5 阶 B 树：根 [20]，左孩子 [5, 7, 8, 10] 已有 4 个关键字（满），右孩子 [30, 40]。现在插入 9。' },
+      { tree: btN([20], [btN([5, 7, 8, 9, 10]), btN([30, 40])]), danger: ['5,7,8,9,10'], note: '9 进入左孩子后得到 [5, 7, 8, 9, 10]，5 个关键字超过上限 4，需要分裂。' },
+      { tree: btN([8, 20], [btN([5, 7]), btN([9, 10]), btN([30, 40])]), hl: ['8,20', '5,7', '9,10'], note: '中间第 3 个关键字 8 上移到父结点；原结点分裂为 [5, 7] 和 [9, 10]。根变成 [8, 20]，三个孩子各 2 个关键字，全部合法。' }
+    ]
   }
 };
 let btDemoKey = 'rootSplit', btDemoIdx = 0, btDemoTimer = null, btDemoStarted = false;
@@ -1062,7 +1114,7 @@ function btDemoShow(i) {
     if ((step.danger || []).includes(sig)) dangerSet.add(n);
     if (n.keys.length === 0 && step.empty) dangerSet.add(n);
   });
-  drawBTree($('#btDemoSvg'), step.tree, { m: 4, hlSet, dangerSet });
+  drawBTree($('#btDemoSvg'), step.tree, { m: sc.m || 4, hlSet, dangerSet });
   $('#btDemoInfo').textContent = `步骤 ${btDemoIdx + 1} / ${sc.steps.length}`;
   $('#btDemoLog').textContent = step.note;
   btDemoUpdateBtn();

@@ -201,6 +201,8 @@
             <div class="proto-card"><h4>④ 递归与函数调用栈</h4><p class="small">每次递归调用压入活动记录（参数、局部变量、返回地址）；递归深度 = 栈空间复杂度。n! 的递归栈深度 O(n)，时间 O(n)；朴素斐波那契时间 O(2ⁿ)、空间 O(n)。</p></div>
           </div>
 
+          <div class="note blue">中缀转后缀 + 后缀求值的慢速分步动画在 <a href="guide.html#expr-demo">考前速查 · 表达式演示</a>。</div>
+
           <div class="lab">
             <div class="lab-head">交互：中缀表达式 → 后缀（运算符栈） <span class="tag">逐步动画</span></div>
             <div class="controls">
@@ -283,7 +285,8 @@
               <tr><td>nextval[j]</td><td>若 P[j]==P[next[j]]，nextval[j]=nextval[next[j]]，否则 nextval[j]=next[j]；nextval[1]=0</td><td>避免跳到相同字符再次失配，进一步优化</td></tr>
             </tbody>
           </table></div>
-          <p class="small">例：P = "ABABCABAB" 的 next（1 下标）= [0,1,1,2,1,1,2,3,4]；nextval = [0,1,1,2,1,1,2,3,4]（本例 next 处没有相同字符可跳过）。408 计算题手算步骤：对每个 j，看 P[1..j-1] 的前缀与后缀最长相等长度 k，next[j]=k+1。</p>
+          <p class="small">例：P = "ABABCABAB" 的 next（1 下标）= [0,1,1,2,3,1,2,3,4]；nextval = [0,1,0,1,3,0,1,0,1]。408 计算题手算步骤：对每个 j，看 P[1..j-1] 的前缀与后缀最长相等长度 k，next[j]=k+1。</p>
+          <div class="note blue">KMP 的 next 推导和匹配过程有更详细的分步讲解与慢速动画：<a href="guide.html#kmp-demo">考前速查 · KMP 算法演示</a>。</div>
 
           <div class="lab">
             <div class="lab-head">交互：KMP next 数组 + 匹配过程动画 <span class="tag">主串指针不回退</span></div>
@@ -292,7 +295,7 @@
               <label>模式 P <input type="text" id="kmpPat" value="ABABCABAB" style="width:170px"></label>
               <button class="btn primary" id="kmpRun">开始匹配</button>
               <button class="btn ghost" id="kmpReset">重置</button>
-              <label>速度 <select id="kmpSpeed"><option value="420" selected>慢</option><option value="240">中</option><option value="90">快</option></select></label>
+              <label>速度 <select id="kmpSpeed"><option value="800" selected>慢</option><option value="420">中</option><option value="120">快</option></select></label>
             </div>
             <div class="readout"><span class="chip">i=<b id="kmpI">1</b></span><span class="chip">j=<b id="kmpJ">1</b></span><span class="chip">比较次数 <b id="kmpCmp">0</b></span><span class="chip" id="kmpRes">未开始</span></div>
             <div class="viz">

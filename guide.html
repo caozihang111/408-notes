@@ -3,16 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>考前速览 | 曹梓航 · 408 Notes</title>
+<title>考前速查 | 曹梓航 · 408 Notes</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="guide">
 <header id="topbar"></header>
 <div class="container">
   <div class="page-head">
-    <div class="crumb">408 / 考前速览</div>
-    <h1>考前速览：先看什么、记什么</h1>
-    <p>这一页只保留“最值得过一遍”的内容：按考点顺序列出必看演示的一句话结论，并汇总计网必背公式、端口和协议对比。每个条目都能点进对应页面，先看慢速动画，再做例题。</p>
+    <div class="crumb">408 / 考前速查</div>
+    <h1>考前速查：先看什么、记什么</h1>
+    <p>这一页是考前的交互速查：KMP、中缀/后缀表达式、败者树、置换-选择排序、最佳归并树都在本页逐步演示；后面还有按考点顺序整理的一句话结论、计网必背公式与端口。</p>
   </div>
 
   <div class="path-grid" style="margin-bottom:26px">
@@ -21,9 +21,236 @@
     <div class="path-card"><div class="step">03</div><h4>用例题和自测收尾</h4><p>看完演示做每一页的“真题风格例题 + 自测”，答错的回到对应动画再看一遍。</p></div>
   </div>
 
+  <section id="demos">
+    <div class="card">
+      <h2>一、演示合集：先把过程看明白</h2>
+      <p>考试前最怕“只背结论、不会过程”。下面每个演示都按步骤分解，默认慢速自动播放；也可以点「上一步 / 下一步」自己走、点「重播」再看一遍。</p>
+      <div class="demo-nav">
+        <a href="#kmp-demo">KMP next 推导与匹配</a>
+        <a href="#expr-demo">中缀转后缀与后缀求值</a>
+        <a href="#loser-demo">败者树</a>
+        <a href="#replace-demo">置换-选择排序</a>
+        <a href="#merge-demo">最佳归并树</a>
+        <a href="ds-tree.html#traversal">二叉树遍历与还原</a>
+        <a href="ds-tree.html#bst">BST / AVL</a>
+        <a href="ds-tree.html#btree">B 树（4/5 阶）</a>
+        <a href="ds-tree.html#huffman">哈夫曼</a>
+        <a href="ds-graph.html#traversal">BFS / DFS</a>
+        <a href="ds-graph.html#mst">Prim / Kruskal</a>
+        <a href="ds-graph.html#shortest">Dijkstra / Floyd</a>
+        <a href="ds-graph.html#topo">拓扑 / 关键路径</a>
+        <a href="ds-search-sort.html#seq-bs">折半查找</a>
+        <a href="ds-search-sort.html#hash">哈希</a>
+        <a href="ds-search-sort.html#sort">排序</a>
+      </div>
+    </div>
+
+    <div class="card" id="kmp-demo">
+      <h2>KMP：next 数组和匹配过程</h2>
+      <p>KMP 的核心只有一句话：<b>主串指针 i 不回退</b>。失配时把模式串向右滑，令 j = next[j] 继续比较；i 一直向右走。</p>
+      <div class="grid2">
+        <div class="highlight-box">
+          <h4>next 怎么定义、怎么手算</h4>
+          <p>next[j] = P[1..j-1] 的「最长相等前后缀长度」+ 1，且 next[1] = 0。</p>
+          <p>手算第 j 位时只看 <b>第 j 位之前</b> 的那段：找最长的前缀 = 后缀，长度 +1 就是 next[j]。求 next[2] 时看 P[1..1]，空串长度 0，所以 next[2] = 1。</p>
+        </div>
+        <div class="highlight-box">
+          <h4>失配时为什么能这样跳</h4>
+          <p>在 j 失配，说明 P[1..j-1] 已经匹配上了主串的一段。模式串能保留的最长后缀长度是 next[j]-1，因此模式串右移 <b>j - next[j]</b> 位，令 j = next[j]，i 不动。</p>
+          <p>nextval 是进一步优化：若 P[j] 与 P[next[j]] 相同，则 nextval[j] = nextval[next[j]]，避免跳到相同字符再失配一次。</p>
+        </div>
+      </div>
+      <div class="note blue">next 只与模式串 P 有关，一次求出可复用；匹配阶段总比较次数 O(n)，求 next 总时间 O(m)。</div>
+
+      <div class="lab" id="kmnLab">
+        <div class="lab-head">演示 A：next 数组逐步推导 <span class="tag">P = ABABCABAB · 1 下标</span></div>
+        <p class="hint">每一行就是算法的一步：绿色箭头是 i，黄色箭头是 j；看 next[i] 是怎样被填出来的。</p>
+        <div class="controls">
+          <button class="btn" id="kmnPrev">上一步</button>
+          <button class="btn" id="kmnNext">下一步</button>
+          <button class="btn primary" id="kmnAuto">自动播放</button>
+          <button class="btn ghost" id="kmnReset">回到开头</button>
+          <span class="chip" id="kmnInfo">步骤 1 / 1</span>
+        </div>
+        <div class="demo-panel">
+          <div class="plabel">模式串 P（格子上的数字是 1 下标的位置）</div>
+          <div class="cells expr-tokens" id="kmnPattern" style="padding-top:18px"></div>
+          <div class="readout" id="kmnPointers"></div>
+          <div class="plabel" style="margin-top:14px">next 数组（1 下标）</div>
+          <div class="cells" id="kmnNextRow" style="padding-top:6px"></div>
+        </div>
+        <div class="log" id="kmnNote"></div>
+        <div id="kmnTable"></div>
+      </div>
+
+      <div class="lab" id="kmmLab">
+        <div class="lab-head">演示 B：匹配过程 <span class="tag">S = ABABABCAABABC，P = ABABC，next = [0,1,1,2,3]</span></div>
+        <p class="hint">盯住 i：失配时它有没有退回去？j 跳到哪里？两行格子对齐的位置就是当前尝试匹配的位置。</p>
+        <div class="controls">
+          <button class="btn" id="kmmPrev">上一步</button>
+          <button class="btn" id="kmmNext">下一步</button>
+          <button class="btn primary" id="kmmAuto">自动播放</button>
+          <button class="btn ghost" id="kmmReset">回到开头</button>
+          <span class="chip" id="kmmInfo">步骤 1 / 1</span>
+        </div>
+        <div class="readout" id="kmmChips"></div>
+        <div class="demo-panel" style="overflow-x:auto">
+          <div class="plabel">主串 S</div>
+          <div class="cells" id="kmmTextRow" style="flex-wrap:nowrap; padding-top:10px"></div>
+          <div class="plabel" style="margin-top:12px">模式串 P（跟着 i、j 的尝试位置滑动）</div>
+          <div class="cells" id="kmmPatRow" style="flex-wrap:nowrap; padding-top:10px; min-height:48px"></div>
+        </div>
+        <div class="log" id="kmmNote"></div>
+      </div>
+    </div>
+
+    <div class="card" id="expr-demo">
+      <h2>中缀转后缀 · 后缀表达式求值</h2>
+      <p>中缀转后缀用「运算符栈」；后缀求值用「操作数栈」。看懂两个栈的进出，所有表达式题都能一步步写出来。</p>
+      <div class="grid2">
+        <div class="highlight-box">
+          <h4>中缀 → 后缀规则</h4>
+          <p>操作数直接输出；左括号入栈；右括号把栈中运算符弹出到左括号为止并丢掉左括号；运算符入栈前，先把栈顶<b>优先级 ≥ 它</b>的运算符全部弹出输出（同级也要弹，保证左结合）。最后把栈清空。</p>
+        </div>
+        <div class="highlight-box">
+          <h4>后缀 → 值规则</h4>
+          <p>从左到右扫描：操作数入栈；遇到运算符，弹出两个数，<b>先弹出的是右操作数</b>，后弹出的是左操作数，计算「左 op 右」后压回栈。最后栈里剩下的数就是结果。</p>
+        </div>
+      </div>
+
+      <div class="lab" id="ifxLab">
+        <div class="lab-head">演示 A：中缀表达式转后缀 <span class="tag">A + B * (C - D) - E / F</span></div>
+        <div class="controls">
+          <button class="btn" id="ifxPrev">上一步</button>
+          <button class="btn" id="ifxNext">下一步</button>
+          <button class="btn primary" id="ifxAuto">自动播放</button>
+          <button class="btn ghost" id="ifxReset">回到开头</button>
+          <span class="chip" id="ifxInfo">步骤 1 / 1</span>
+        </div>
+        <div class="demo-panel">
+          <div class="plabel">从左到右读入中缀表达式的 token</div>
+          <div class="cells expr-tokens" id="ifxTokens" style="padding-top:16px"></div>
+        </div>
+        <div class="demo-board">
+          <div class="demo-panel">
+            <div class="plabel">输出队列（后缀表达式，从左到右生成）</div>
+            <div class="cells" id="ifxOut"></div>
+          </div>
+          <div class="demo-panel">
+            <div class="plabel">运算符栈（左 = 栈底，右 = 栈顶）</div>
+            <div class="cells" id="ifxStack"></div>
+          </div>
+        </div>
+        <div class="log" id="ifxNote"></div>
+      </div>
+
+      <div class="lab" id="pfeLab">
+        <div class="lab-head">演示 B：后缀表达式求值 <span class="tag">A B C D - * + E F / -，其中 A=3、B=4、C=2、D=1、E=6、F=2</span></div>
+        <div class="controls">
+          <button class="btn" id="pfePrev">上一步</button>
+          <button class="btn" id="pfeNext">下一步</button>
+          <button class="btn primary" id="pfeAuto">自动播放</button>
+          <button class="btn ghost" id="pfeReset">回到开头</button>
+          <span class="chip" id="pfeInfo">步骤 1 / 1</span>
+        </div>
+        <div class="demo-panel">
+          <div class="plabel">后缀表达式（从左到右扫描）</div>
+          <div class="cells expr-tokens" id="pfeTokens" style="padding-top:16px"></div>
+        </div>
+        <div class="demo-panel">
+          <div class="plabel">操作数栈（左 = 栈底，右 = 栈顶）</div>
+          <div class="cells" id="pfeStack"></div>
+        </div>
+        <div class="log" id="pfeNote"></div>
+      </div>
+    </div>
+
+    <div class="card" id="loser-demo">
+      <h2>败者树：多路归并怎么选出最小</h2>
+      <p>k 路归并时，每输出一个记录，只需沿着冠军所在的路径重新比较，<b>比较次数 O(log₂k)</b>。败者树每个内部结点记录「败者」，根再比较一次得到冠军；冠军在额外位置或根的上方，不入内部结点。</p>
+      <div class="note blue">例：4 个归并段 R1=[10,30]、R2=[20,40]、R3=[15,25]、R4=[5,35]。每次输出冠军后，从这个归并段换入下一个数，再沿路径调整。</div>
+      <div class="lab" id="loserLab">
+        <div class="lab-head">演示：4 路败者树归并 <span class="tag">每步只沿冠军路径重新比较 2 次</span></div>
+        <div class="controls">
+          <button class="btn" id="loserPrev">上一步</button>
+          <button class="btn" id="loserNext">下一步</button>
+          <button class="btn primary" id="loserAuto">自动播放</button>
+          <button class="btn ghost" id="loserReset">回到开头</button>
+          <span class="chip" id="loserInfo">步骤 1 / 1</span>
+        </div>
+        <div class="viz"><svg id="loserSvg" viewBox="0 0 720 380" width="720" height="380"></svg></div>
+        <div class="plabel" style="margin-top:8px">已输出的归并结果</div>
+        <div class="cells" id="loserOut"></div>
+        <div class="log" id="loserNote"></div>
+      </div>
+    </div>
+
+    <div class="card" id="replace-demo">
+      <h2>置换-选择排序：为什么初始归并段能比工作区还长</h2>
+      <p>工作区只能放 w 个记录，但置换-选择排序产生的初始归并段长度可以超过 w，平均可达 <b>2w</b>。规则：每次从工作区选「≥ 上一次输出值」的最小记录输出；如果没有可选记录，当前段结束，把冻结记录解冻开始下一段。</p>
+      <div class="note blue">例：输入 15, 6, 24, 8, 12, 3, 20, 9，工作区 w = 3。小于 last 的记录会被冻结，留给下一个归并段。</div>
+      <div class="lab" id="rsLab">
+        <div class="lab-head">演示：置换-选择排序生成初始归并段 <span class="tag">w = 3 · 黄色 = 冻结记录</span></div>
+        <div class="controls">
+          <button class="btn" id="rsPrev">上一步</button>
+          <button class="btn" id="rsNext">下一步</button>
+          <button class="btn primary" id="rsAuto">自动播放</button>
+          <button class="btn ghost" id="rsReset">回到开头</button>
+          <span class="chip" id="rsInfo">步骤 1 / 1</span>
+        </div>
+        <div class="readout"><span class="chip">last（上一次输出值）：<b id="rsLast">-∞</b></span></div>
+        <div class="demo-board">
+          <div class="demo-panel">
+            <div class="plabel">输入序列（已读入部分变灰）</div>
+            <div class="cells" id="rsInput"></div>
+          </div>
+          <div class="demo-panel">
+            <div class="plabel">内存工作区（w = 3，黄色 = 冻结）</div>
+            <div class="cells" id="rsMem"></div>
+          </div>
+        </div>
+        <div class="demo-board">
+          <div class="demo-panel">
+            <div class="plabel">当前归并段</div>
+            <div class="cells" id="rsRun"></div>
+          </div>
+          <div class="demo-panel">
+            <div class="plabel">已完成的初始归并段</div>
+            <div id="rsDone"></div>
+          </div>
+        </div>
+        <div class="log" id="rsNote"></div>
+      </div>
+    </div>
+
+    <div class="card" id="merge-demo">
+      <h2>最佳归并树：k 路归并的哈夫曼树</h2>
+      <p>k 路归并时，要让 WPL 最小，就按 <b>k 叉哈夫曼树</b> 来合并：每次选权值最小的 k 个结点合并。若初始归并段个数 r 不满足 (r-1) mod (k-1) = 0，需要补 (k-1) - (r-1) mod (k-1) 个权值为 0 的<b>虚段</b>。</p>
+      <div class="note blue">例：r = 6 个初始归并段，长度 9, 12, 18, 25, 30, 40，做 3 路归并。r=6，k=3，(6-1) mod (3-1) = 1 ≠ 0，需要补 1 个虚段 0。</div>
+      <div class="lab" id="bmtLab">
+        <div class="lab-head">演示：3 路最佳归并树构造 <span class="tag">每次合并最小的 3 个</span></div>
+        <div class="controls">
+          <button class="btn" id="bmtPrev">上一步</button>
+          <button class="btn" id="bmtNext">下一步</button>
+          <button class="btn primary" id="bmtAuto">自动播放</button>
+          <button class="btn ghost" id="bmtReset">回到开头</button>
+          <span class="chip" id="bmtInfo">步骤 1 / 1</span>
+        </div>
+        <div class="demo-panel">
+          <div class="plabel">当前森林（待合并的归并段 / 结点，数字是长度，* 表示虚段）</div>
+          <div class="cells" id="bmtForest"></div>
+          <div class="plabel" style="margin-top:12px">本次合并</div>
+          <div id="bmtEq" class="small"></div>
+        </div>
+        <div class="viz"><svg id="bmtSvg" viewBox="0 0 600 260" width="600" height="260"></svg></div>
+        <div class="log" id="bmtNote"></div>
+      </div>
+    </div>
+  </section>
+
   <section id="ds-route">
     <div class="card">
-      <h2>一、数据结构：按这个顺序看演示</h2>
+      <h2>二、数据结构：按这个顺序看演示</h2>
       <p class="small" style="margin-bottom:14px">建议顺序：线性表 → 串 → 树 → 图 → 查找排序 → 代码框架。点卡片可直接跳到对应小节。</p>
       <div class="route-grid">
         <a class="route-card" href="ds-linear.html#complexity">
@@ -102,7 +329,7 @@
 
   <section id="cn-route" style="margin-top:24px">
     <div class="card">
-      <h2>二、计算机网络：一页背完</h2>
+      <h2>三、计算机网络：一页背完</h2>
       <h3>五层模型与必背协议</h3>
       <div class="table-wrap"><table class="tbl-compact">
         <thead><tr><th>层次</th><th>核心协议 / 设备</th><th>一句话记忆</th></tr></thead>
@@ -188,7 +415,7 @@
 
   <section id="night" style="margin-top:24px">
     <div class="card">
-      <h2>三、考前最后 10 分钟清单</h2>
+      <h2>四、考前最后 10 分钟清单</h2>
       <div class="grid2">
         <div class="highlight-box">
           <h4>数据结构</h4>
@@ -221,5 +448,6 @@
 </div>
 <footer id="sitefoot"></footer>
 <script src="assets/common.js"></script>
+<script src="assets/cram-demos.js"></script>
 </body>
 </html>

@@ -56,7 +56,7 @@
         <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span><span>曹梓航 · 408 Notes<small>数据结构 · 计算机网络</small></span></a>
         <nav class="nav">
           ${link(PAGES[0])}
-          <a href="guide.html" class="${cur === 'guide' ? 'active' : ''}">考前速览</a>
+          <a href="guide.html" class="${cur === 'guide' ? 'active' : ''}">考前速查</a>
           ${dd(groups[0])}
           ${dd(groups[1])}
           <a href="cn-app.html#ports">端口速查</a>
