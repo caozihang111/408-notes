@@ -328,7 +328,7 @@
           <p><strong>删除</strong>：① 若删除的是非叶结点关键字，先用其直接前驱或后继（在相邻叶结点中）替换，转化为删除叶结点中的关键字；② 删除后若叶结点关键字数仍 ≥ ⌈m/2⌉-1，结束；③ 少于下限则向兄弟<strong>借</strong>（父关键字下来、兄弟关键字上去），若兄弟也不够则和兄弟及父结点中的关键字<strong>合并</strong>，可能连锁到根；根的关键字被合并完则树高减 1。</p>
 
           <div class="lab" id="btDemoLab">
-            <div class="lab-head">先看动画：4 阶 B 树四个关键操作 <span class="tag">自动播放 · 慢速 · 每一步都有说明</span></div>
+            <div class="lab-head">先看动画：B 树增删关键操作（4 阶 / 5 阶） <span class="tag">自动播放 · 慢速 · 每一步都有说明</span></div>
             <p class="hint">前四个片段以 4 阶 B 树为例：插入导致根分裂 → 插入导致叶分裂、中间关键字上移 → 删除时向兄弟借位 → 删除时合并并降低树高；最后两个片段是 5 阶 B 树示例。滚动到这里会自动慢速播放一遍，也可以点「上一步 / 下一步」自己控制。</p>
             <div class="controls">
               <label>演示片段 <select id="btDemoSelect">
