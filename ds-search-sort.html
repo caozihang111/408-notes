@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>查找与排序 | 408 Notes</title>
+<title>查找与排序 | 曹梓航 · 408 Notes</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="ds-search-sort">
@@ -194,7 +194,7 @@
                 <option value="merge">二路归并排序</option>
                 <option value="heap">堆排序</option>
               </select></label>
-              <label>速度 <select id="sortSpeed"><option value="500">慢</option><option value="200" selected>中</option><option value="60">快</option></select></label>
+              <label>速度 <select id="sortSpeed"><option value="500" selected>慢</option><option value="200">中</option><option value="60">快</option></select></label>
               <button class="btn primary" id="sortNew">随机数组</button>
               <button class="btn" id="sortPrev">上一步</button>
               <button class="btn" id="sortNext">下一步</button>
@@ -457,7 +457,7 @@ $('#bsRun').onclick = async () => {
     cmp++; $('#bsCmp').textContent = cmp;
     renderBs(low, high, mid, -1);
     logTo('#bsLog', `第 ${cmp} 次比较：mid=⌊(${low}+${high})/2⌋=${mid}，a[${mid}]=${BIN[mid]} 与 ${key} 比较 → ${BIN[mid] === key ? '相等，找到' : (BIN[mid] > key ? 'key 小，high=mid-1' : 'key 大，low=mid+1')}`);
-    await Site.sleep(550);
+    await Site.sleep(750);
     if (my !== bsRun) return;
     if (BIN[mid] === key) {
       renderBs(low, high, mid, mid);
@@ -647,7 +647,7 @@ $('#hashRun').onclick = async () => {
         probes++; hashHL.cells.add(pos); renderHash();
         log += `\n${key}：H=${base}，位置 ${pos} 被 ${st.arr[pos]} 占用，线性探测下一格。`;
         $('#hashLog').textContent = log;
-        await Site.sleep(280); if (my !== hashRun) return;
+        await Site.sleep(450); if (my !== hashRun) return;
         pos = (pos + 1) % st.m;
         if (pos === base) { full = true; break; }
       }

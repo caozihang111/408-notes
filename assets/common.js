@@ -27,6 +27,16 @@
     const saved = localStorage.getItem('dz-theme');
     const theme = saved === 'dark' ? 'dark' : 'light';
     document.documentElement.dataset.theme = theme;
+    if (!document.querySelector('link[rel="icon"]')) {
+      const icon = document.createElement('link');
+      icon.rel = 'icon'; icon.type = 'image/jpeg'; icon.href = 'assets/caozihang-avatar.jpg';
+      document.head.appendChild(icon);
+    }
+    if (!document.querySelector('meta[name="author"]')) {
+      const meta = document.createElement('meta');
+      meta.name = 'author'; meta.content = '曹梓航';
+      document.head.appendChild(meta);
+    }
   }
 
   function renderChrome() {
@@ -43,9 +53,10 @@
       };
       header.className = 'topbar';
       header.innerHTML = `<div class="topbar-inner">
-        <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span><span>408 Notes<small>数据结构 · 计算机网络</small></span></a>
+        <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span><span>曹梓航 · 408 Notes<small>数据结构 · 计算机网络</small></span></a>
         <nav class="nav">
           ${link(PAGES[0])}
+          <a href="guide.html" class="${cur === 'guide' ? 'active' : ''}">考前速览</a>
           ${dd(groups[0])}
           ${dd(groups[1])}
           <a href="cn-app.html#ports">端口速查</a>
@@ -73,7 +84,7 @@
     const foot = document.getElementById('sitefoot');
     if (foot) {
       foot.className = 'site-foot';
-      foot.innerHTML = '408 Notes · 数据结构与计算机网络 · 静态站点，所有交互均在本地浏览器运行，可离线使用';
+      foot.innerHTML = '© 曹梓航 · 408 Notes · 数据结构与计算机网络 · 静态站点，所有交互均在本地浏览器运行，可离线使用';
     }
   }
 
@@ -233,10 +244,37 @@
 
   window.Site = { PAGES, buildMindmap, chapterMap, svgEl, $, $$, sleep, esc, NS };
 
+  // 核心演示滚动到可见区域时自动播放一次（用户点过按钮则不打扰）
+  function autoPlayOnView() {
+    if (!('IntersectionObserver' in window)) return;
+    const items = [
+      ['#travAuto', 500], ['#primAuto', 500], ['#kruskalAuto', 500], ['#dijkAuto', 500],
+      ['#floydAuto', 500], ['#topoAuto', 500], ['#sortAuto', 500], ['#kmpRun', 500],
+      ['#bsRun', 500], ['[data-trav="pre"]', 500]
+    ];
+    items.forEach(([sel, delay]) => {
+      const btn = document.querySelector(sel);
+      if (!btn || btn.disabled) return;
+      const target = btn.closest('.lab') || btn;
+      let touched = false;
+      btn.addEventListener('click', () => { touched = true; }, { capture: true, once: true });
+      const io = new IntersectionObserver((entries, obs) => {
+        entries.forEach(e => {
+          if (e.isIntersecting) {
+            obs.disconnect();
+            setTimeout(() => { if (!touched && !btn.disabled) btn.click(); }, delay);
+          }
+        });
+      }, { threshold: 0.18 });
+      io.observe(target);
+    });
+  }
+
   initTheme();
   document.addEventListener('DOMContentLoaded', () => {
     renderChrome();
     initTabs();
     initQuiz();
+    autoPlayOnView();
   });
 })();

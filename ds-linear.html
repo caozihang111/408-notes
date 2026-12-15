@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>线性表 · 栈 · 队列 · 串 | 408 Notes</title>
+<title>线性表 · 栈 · 队列 · 串 | 曹梓航 · 408 Notes</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="ds-linear">
@@ -292,7 +292,7 @@
               <label>模式 P <input type="text" id="kmpPat" value="ABABCABAB" style="width:170px"></label>
               <button class="btn primary" id="kmpRun">开始匹配</button>
               <button class="btn ghost" id="kmpReset">重置</button>
-              <label>速度 <select id="kmpSpeed"><option value="420">慢</option><option value="240" selected>中</option><option value="90">快</option></select></label>
+              <label>速度 <select id="kmpSpeed"><option value="420" selected>慢</option><option value="240">中</option><option value="90">快</option></select></label>
             </div>
             <div class="readout"><span class="chip">i=<b id="kmpI">1</b></span><span class="chip">j=<b id="kmpJ">1</b></span><span class="chip">比较次数 <b id="kmpCmp">0</b></span><span class="chip" id="kmpRes">未开始</span></div>
             <div class="viz">
@@ -493,7 +493,7 @@ function insertSeq(idx, val) {
     for (let i = seq.length - 1; i > idx; i--) {
       seq[i] = seq[i - 1];
       renderSeq([i, i - 1]); moves++; $('#seqMoves').textContent = moves;
-      await sleep(140);
+      await sleep(220);
     }
     seq[idx] = val; renderSeq([idx]); $('#seqMoves').textContent = moves;
     logTo('#seqLog', `把 ${val} 放入 a[${idx}]，共移动 ${moves} 个元素。`);
@@ -511,7 +511,7 @@ function deleteSeq(idx) {
     for (let i = idx; i < seq.length - 1; i++) {
       seq[i] = seq[i + 1];
       renderSeq([i, i + 1]); moves++; $('#seqMoves').textContent = moves;
-      await sleep(140);
+      await sleep(220);
     }
     seq.pop(); renderSeq(); $('#seqMoves').textContent = moves;
     logTo('#seqLog', `删除完成，共移动 ${moves} 个元素。`);
@@ -598,23 +598,23 @@ $('#exprRun').onclick = async () => {
   const isOp = c => '+-*/'.includes(c);
   try {
     for (const ch of src) {
-      if (/[A-Za-z0-9]/.test(ch)) { out.push(ch); render(); logTo('#exprLog', `读入操作数 ${ch} → 直接输出`); await sleep(170); }
-      else if (ch === '(') { op.push(ch); render(); logTo('#exprLog', `读入 ( → 入栈`); await sleep(170); }
+      if (/[A-Za-z0-9]/.test(ch)) { out.push(ch); render(); logTo('#exprLog', `读入操作数 ${ch} → 直接输出`); await sleep(280); }
+      else if (ch === '(') { op.push(ch); render(); logTo('#exprLog', `读入 ( → 入栈`); await sleep(280); }
       else if (ch === ')') {
         logTo('#exprLog', '读入 ) → 弹出运算符直到 (');
-        while (op.length && op[op.length - 1] !== '(') { out.push(op.pop()); render(); await sleep(150); }
+        while (op.length && op[op.length - 1] !== '(') { out.push(op.pop()); render(); await sleep(220); }
         if (!op.length) throw new Error('右括号多余');
-        op.pop(); render(); await sleep(140);
+        op.pop(); render(); await sleep(220);
       } else if (isOp(ch)) {
-        while (op.length && isOp(op[op.length - 1]) && PREC[op[op.length - 1]] >= PREC[ch]) { out.push(op.pop()); render(); await sleep(150); }
-        op.push(ch); render(); logTo('#exprLog', `读入 ${ch} → 出栈所有优先级 ≥ 它的运算符后入栈`); await sleep(170);
+        while (op.length && isOp(op[op.length - 1]) && PREC[op[op.length - 1]] >= PREC[ch]) { out.push(op.pop()); render(); await sleep(220); }
+        op.push(ch); render(); logTo('#exprLog', `读入 ${ch} → 出栈所有优先级 ≥ 它的运算符后入栈`); await sleep(280);
       } else if (ch === '') { continue; }
       else throw new Error('不支持的字符：' + ch);
     }
     while (op.length) {
       const c = op.pop();
       if (c === '(') throw new Error('左括号多余');
-      out.push(c); render(); logTo('#exprLog', `输入结束，弹出栈中剩余运算符 ${c}`); await sleep(150);
+      out.push(c); render(); logTo('#exprLog', `输入结束，弹出栈中剩余运算符 ${c}`); await sleep(220);
     }
     logTo('#exprLog', `✓ 后缀表达式：${out.join(' ')}`);
   } catch (e) {

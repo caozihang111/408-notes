@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>图（存储 · 遍历 · 最短路 · 生成树） | 408 Notes</title>
+<title>图（存储 · 遍历 · 最短路 · 生成树） | 曹梓航 · 408 Notes</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="ds-graph">
@@ -784,7 +784,7 @@ function renderTrav(step) {
   $('#travFrontier').innerHTML = `<span class="small">${label}</span>` + (frontier.length ? frontier.map(v => `<div class="cell hl">${v}</div>`).join('') : '<span class="small">（空）</span>');
   $('#travLog').textContent = step.note;
 }
-const travStepper = Stepper('trav', 650);
+const travStepper = Stepper('trav', 1200);
 $('#bfsBtn').onclick = () => travStepper.set(bfsSteps($('#travStart').value), renderTrav);
 $('#dfsBtn').onclick = () => travStepper.set(dfsSteps($('#travStart').value), renderTrav);
 travStepper.set(bfsSteps('A'), renderTrav);
@@ -819,7 +819,7 @@ function renderPrim(step) {
   $('#primTotal').textContent = step.total;
   $('#primLog').textContent = step.note;
 }
-const primStepper = Stepper('prim', 850);
+const primStepper = Stepper('prim', 1400);
 primStepper.set(primSteps('A'), renderPrim);
 
 /* ============ Kruskal ============ */
@@ -853,7 +853,7 @@ function renderKruskal(step) {
   $('#kruskalTotal').textContent = step.total;
   $('#kruskalLog').textContent = step.note;
 }
-const kruskalStepper = Stepper('kruskal', 750);
+const kruskalStepper = Stepper('kruskal', 1200);
 kruskalStepper.set(kruskalSteps(), renderKruskal);
 
 /* ============ Dijkstra ============ */
@@ -898,7 +898,7 @@ function renderDijk(step) {
   $('#dijkTable').innerHTML = h;
   $('#dijkLog').textContent = step.note;
 }
-const dijkStepper = Stepper('dijk', 850);
+const dijkStepper = Stepper('dijk', 1400);
 dijkStepper.set(dijkstraSteps('A'), renderDijk);
 $('#dijTarget').onchange = () => dijkStepper.refresh();
 
@@ -936,7 +936,7 @@ function renderFloyd(step) {
   $('#floydTable').innerHTML = h;
   $('#floydLog').textContent = step.note;
 }
-const floydStepper = Stepper('floyd', 750);
+const floydStepper = Stepper('floyd', 1200);
 floydStepper.set(floydSteps(), renderFloyd);
 
 /* ============ 拓扑排序 ============ */
@@ -964,7 +964,7 @@ function renderTopo(step) {
   $('#topoOrder').innerHTML = step.order.map(v => `<div class="cell filled">${v}</div>`).join('');
   $('#topoLog').textContent = step.note;
 }
-const topoStepper = Stepper('topo', 800);
+const topoStepper = Stepper('topo', 1200);
 topoStepper.set(topoSteps(), renderTopo);
 
 /* ============ 关键路径 ============ */
